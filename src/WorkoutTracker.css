@@ -114,3 +114,70 @@
 .forge-confetti i { position: absolute; top: -15px; width: 7px; height: 13px; opacity: 0; transform: rotate(25deg); animation: forge-confetti-fall 2.5s ease-out 1; }
 @keyframes forge-confetti-fall { 0% { opacity: 1; transform: translateY(-20px) rotate(0deg); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(390px) rotate(540deg); } }
 @media (prefers-reduced-motion: reduce) { .forge-confetti i { animation: none; display: none; } }
+
+/* Rewards and randomized completion celebration */
+.forge-confetti i { animation-name: forge-confetti-scatter; animation-timing-function: cubic-bezier(.22,.7,.35,1); }
+@keyframes forge-confetti-scatter {
+  0% { opacity: 0; transform: translate3d(0,-35px,0) rotate(0deg); }
+  10% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--drift),450px,0) rotate(var(--spin)); }
+}
+.forge-xp-award { border: 1px solid #566650; border-radius: 9px; padding: 16px; margin: 16px 0; background: #303b32; }
+.forge-xp-award > div:first-child, .forge-xp-level { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.forge-xp-award > div:first-child span { font-size: 11px; letter-spacing: .12em; color: #b7c8b2; }
+.forge-xp-award > div:first-child strong { font-size: 24px; color: #e8a77c; }
+.forge-xp-award > small { display: block; color: #b7c8b2; margin: 8px 0 14px; line-height: 1.5; }
+.forge-xp-level { font-size: 12px; color: #d5d2c9; margin-bottom: 7px; }
+.forge-xp-track { height: 7px; background: #1e2721; border-radius: 999px; overflow: hidden; }
+.forge-xp-track > div { height: 100%; background: #c47e68; border-radius: inherit; transition: width .3s ease; }
+@media (prefers-reduced-motion: reduce) { .forge-confetti i { animation: none; display: none; } }
+
+/* Completion v0.6: progress first, XP second */
+.forge-celebration-modal { width: min(100%, 540px); overflow-x: hidden; }
+.forge-celebration-modal h2 { text-align: left; }
+.forge-complete-section { position: relative; border-top: 1px solid #4a584d; padding-top: 15px; margin-top: 16px; }
+.forge-complete-section h3 { margin: 0 0 12px; font-size: 16px; text-align: left; }
+.forge-muscle-coverage { display: grid; gap: 11px; }
+.forge-muscle-row { display: grid; grid-template-columns: minmax(0,1fr) 90px; align-items: center; gap: 12px; }
+.forge-muscle-row > div:first-child { min-width: 0; display: grid; gap: 3px; }
+.forge-muscle-row strong { font-size: 13px; }
+.forge-muscle-row small, .forge-insight-note { color: #afc1ad; font-size: 11px; line-height: 1.5; }
+.forge-muscle-meter { height: 6px; background: #1b241e; border-radius: 99px; overflow: hidden; }
+.forge-muscle-meter span { display: block; height: 100%; background: #c47e68; border-radius: inherit; }
+.forge-physical-stats { display: grid; grid-template-columns: repeat(auto-fit,minmax(125px,1fr)); gap: 8px; }
+.forge-physical-stats > div { background: #303b33; border: 1px solid #4b5a4d; padding: 12px; border-radius: 7px; display: grid; gap: 5px; }
+.forge-physical-stats strong { font-size: 19px; }
+.forge-physical-stats small { color: #b4c5b1; font-size: 11px; }
+.forge-improvements { display: grid; gap: 8px; margin-top: 12px; }
+.forge-improvements > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 12px; }
+.forge-improvements span { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.forge-improvements em { font-style: normal; color: #e8a77c; font-size: 10px; }
+.forge-improvements strong { white-space: nowrap; color: #e8a77c; }
+.forge-xp-compact { border-top: 1px solid #4a584d; padding-top: 15px; margin: 16px 0; display: grid; gap: 8px; }
+.forge-xp-compact > div:first-child { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+.forge-xp-compact > div:first-child span { color: #e8a77c; font-weight: 700; }
+.forge-xp-compact small { color: #afc1ad; font-size: 11px; }
+.forge-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+.forge-confetti i { position: absolute; opacity: 0; animation: forge-confetti-burst 2.6s ease-out both; }
+@keyframes forge-confetti-burst {
+  0% { opacity: 0; transform: translate3d(0,0,0) rotate(0); }
+  12% { opacity: 1; }
+  38% { opacity: 1; transform: translate3d(var(--travel-x),var(--travel-y),0) rotate(calc(var(--spin) * .55)); }
+  100% { opacity: 0; transform: translate3d(var(--fall-x),500px,0) rotate(var(--spin)); }
+}
+@media (prefers-reduced-motion: reduce) { .forge-confetti i { animation: none; display: none; } }
+
+/* Compact completion, preserve a readable fallback on small screens */
+.forge-celebration-modal{width:min(100%,650px);max-height:calc(100dvh - 24px);padding:20px 24px;overflow-y:auto}
+.forge-celebration-modal h2{font-size:25px;margin:5px 0}.forge-celebration-modal>p{margin-bottom:10px}.forge-celebration-modal .forge-complete-stats{margin:10px 0;gap:8px}.forge-celebration-modal .forge-complete-stats>div{padding:9px}.forge-celebration-modal .forge-complete-stats strong{font-size:20px}.forge-celebration-modal .forge-complete-section{margin:10px 0;padding:0}.forge-celebration-modal .forge-complete-section h3{margin:0 0 7px}.forge-celebration-modal .forge-muscle-coverage{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px}.forge-celebration-modal .forge-muscle-row{margin:0}.forge-celebration-modal .forge-xp-compact{margin:10px 0;padding:10px}.forge-celebration-modal .forge-celebration-streak{padding:9px;margin-bottom:10px}
+@media(max-width:540px){.forge-celebration-modal{padding:14px}.forge-celebration-modal .forge-muscle-coverage{grid-template-columns:1fr}}
+
+/* Compact Sunday–Saturday calendar in the completion celebration. */
+.forge-streak-heading { display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.forge-celebration-week { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; }
+.forge-celebration-day { display:grid; justify-items:center; gap:4px; min-width:0; }
+.forge-celebration-day small { font-size:10px; color:#b9c8b4; }
+.forge-celebration-day>span { width:100%; min-height:30px; display:grid; place-items:center; border:1px solid #4c5b4e; border-radius:5px; background:#222b25; color:#788779; font-size:14px; }
+.forge-celebration-day>span.has-workout { background:#4a5d4c; border-color:#91a78d; color:#e8f1e5; }
+@media(max-width:420px){.forge-celebration-week{gap:3px}.forge-celebration-day small{font-size:9px}.forge-celebration-day>span{min-height:26px}}

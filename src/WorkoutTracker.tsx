@@ -1,3 +1,4 @@
+import { gameStats } from "./gamification";
 import { progressionFor, weeklyStreak } from "./trainingInsights";
 import { useEffect, useMemo, useState } from "react";
 import type { Exercise } from "./types/exercise";
@@ -37,6 +38,64 @@ type Session = {
   finishedAt?: string;
   exercises: SessionExercise[];
 };
+
+
+const MUSCLE_LABELS: Record<string, string> = {
+  pectoralis_major: "Chest", pectoralis_minor: "Chest", triceps_brachii: "Triceps",
+  biceps_brachii: "Biceps", brachialis: "Biceps", brachioradialis: "Forearms",
+  latissimus_dorsi: "Back", rhomboids: "Back", trapezius: "Back", erector_spinae: "Back",
+  anterior_deltoid: "Shoulders", lateral_deltoid: "Shoulders", posterior_deltoid: "Shoulders",
+  rectus_abdominis: "Abs / Core", transverse_abdominis: "Abs / Core", obliques: "Abs / Core",
+  quadriceps: "Quads", hamstrings: "Hamstrings", gluteus_maximus: "Glutes",
+  gluteus_medius: "Glutes", gluteus_minimus: "Glutes", gastrocnemius: "Calves",
+  soleus: "Calves", hip_flexors: "Hips", adductors: "Hips", abductors: "Hips",
+};
+
+function lookupForCompletion(exercises: Exercise[]) { return new Map(exercises.map(ex => [ex.id, ex])); }
+
+function completionInsights(session: Session, history: Session[], lookup: Map<string, Exercise>) {
+  const coverage = new Map<string, { direct: number; secondary: number }>();
+  let volume = 0;
+  let distance = 0;
+  let duration = 0;
+  const improvements: { name: string; before: number; after: number; unit: string; isRecord: boolean }[] = [];
+  for (const item of session.exercises) {
+    const completed = item.sets.filter(set => set.completed);
+    if (!completed.length) continue;
+    const info = lookup.get(item.exerciseId);
+    const addMuscles = (muscles: string[], kind: "direct" | "secondary") => {
+      const labels = new Set(muscles.map(m => MUSCLE_LABELS[m] ?? m.replaceAll("_", " ")));
+      for (const label of labels) {
+        const entry = coverage.get(label) ?? { direct: 0, secondary: 0 };
+        entry[kind] += completed.length;
+        coverage.set(label, entry);
+      }
+    };
+    if (info) { addMuscles(info.primary_muscles ?? [], "direct"); addMuscles(info.secondary_muscles ?? [], "secondary"); }
+    for (const set of completed) {
+      if (item.type === "reps") volume += (Number(set.weight) || 0) * (Number(set.reps) || 0);
+      if (item.type === "distance") distance += Number(set.miles) || 0;
+      if (item.type === "duration") duration += Number(set.seconds) || 0;
+    }
+    const metric = (set: LoggedSet) => item.type === "reps" ? Number(set.weight) : item.type === "duration" ? Number(set.seconds) : Number(set.miles);
+    const current = Math.max(0, ...completed.map(metric));
+    const earlier = history.filter(old => old.id !== session.id && new Date(old.startedAt).getTime() < new Date(session.startedAt).getTime())
+      .sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime())
+      .flatMap(old => old.exercises.filter(ex => ex.exerciseId === item.exerciseId && ex.type === item.type));
+    const previous = earlier[0];
+    const previousBest = previous ? Math.max(0, ...previous.sets.filter(set => set.completed).map(metric)) : 0;
+    const allTimeBest = Math.max(0, ...earlier.flatMap(ex => ex.sets.filter(set => set.completed).map(metric)));
+    if (current > 0 && previousBest > 0 && current > previousBest) improvements.push({
+      name: item.name, before: previousBest, after: current,
+      unit: item.type === "reps" ? "lb" : item.type === "duration" ? "sec" : "mi",
+      isRecord: current > allTimeBest,
+    });
+  }
+  return {
+    muscles: [...coverage.entries()].sort((a, b) => b[1].direct - a[1].direct || b[1].secondary - a[1].secondary).slice(0, 6),
+    volume, distance, duration, improvements,
+  };
+}
 
 const ROUTINES_KEY = "forge:routines:v1";
 const ACTIVE_KEY = "forge:active-workout:v1";
@@ -107,6 +166,9 @@ export function WorkoutTracker({ exercises, mode }: { exercises: Exercise[]; mod
   const [showSavedHistory, setShowSavedHistory] = useState(false);
   const streak = weeklyStreak(history);
   const completionStreak = weeklyStreak(history);
+  const game = gameStats(history);
+  const completedReward = completedSummary ? game.rewards.find((reward) => reward.sessionId === completedSummary.id) : undefined;
+  const completion = completedSummary ? completionInsights(completedSummary, history, lookupForCompletion(exercises)) : null;
   const lookup = useMemo(() => new Map(exercises.map((exercise) => [exercise.id, exercise])), [exercises]);
 
   useEffect(() => {
@@ -235,7 +297,7 @@ export function WorkoutTracker({ exercises, mode }: { exercises: Exercise[]; mod
     </div>
 
     {(mode === "history" || showSavedHistory) ? <div className="forge-history-page">
-      {showSavedHistory && <button className="forge-secondary" onClick={() => setShowSavedHistory(false)}>← Back to Train</button>}
+
       {history.length === 0 ? <div className="forge-tracker-empty">No completed workouts yet.</div> : <>
         <div className="forge-history-stats">
           <div><small>WORKOUTS</small><strong>{history.length}</strong></div>
@@ -299,18 +361,68 @@ export function WorkoutTracker({ exercises, mode }: { exercises: Exercise[]; mod
       </>}
     </div> : completedSummary ? <div className="forge-celebration-backdrop" role="presentation">
       <div className="forge-tracker-panel forge-complete-summary forge-celebration-modal" role="dialog" aria-modal="true" aria-labelledby="forge-complete-title">
-      <div className="forge-confetti" aria-hidden="true">{Array.from({ length: 28 }, (_, index) => <i key={index} style={{ left: `${(index * 37) % 100}%`, animationDelay: `${(index % 9) * -0.23}s`, backgroundColor: ["#c47e68", "#91a78d", "#e5c9a1", "#d5d2c9"][index % 4] }} />)}</div>
+      <div className="forge-confetti" aria-hidden="true">{Array.from({ length: 65 }, (_, index) => {
+        const seed = [...completedSummary.id].reduce((value, char) => value * 31 + char.charCodeAt(0), index + 1);
+        const random = (salt: number) => {
+          const value = Math.sin(seed * 0.001 + index * 91.17 + salt * 17.31) * 43758.5453;
+          return value - Math.floor(value);
+        };
+        const fromLeft = index % 2 === 0;
+        return <i key={index} style={{
+          left: fromLeft ? "-8%" : "108%",
+          top: `${8 + random(1) * 55}%`,
+          width: `${4 + random(2) * 6}px`, height: `${5 + random(3) * 9}px`,
+          borderRadius: random(4) > .8 ? "50%" : "1px",
+          animationDelay: `${random(5) * .7}s`,
+          animationDuration: `${1.6 + random(6) * 1.4}s`,
+          backgroundColor: ["#c47e68", "#91a78d", "#e5c9a1", "#d5d2c9", "#e8a77c"][Math.floor(random(7) * 5)],
+          ["--travel-x" as string]: `${(fromLeft ? 1 : -1) * (160 + random(8) * 380)}px`,
+          ["--travel-y" as string]: `${-140 - random(9) * 220}px`,
+          ["--fall-x" as string]: `${(fromLeft ? 1 : -1) * (100 + random(10) * 450)}px`,
+          ["--spin" as string]: `${(random(11) - .5) * 1300}deg`,
+        } as React.CSSProperties} />;
+      })}</div>
       <div className="eyebrow">SESSION SAVED</div>
-      <h2 id="forge-complete-title">Workout complete!</h2>
-      <p>{completedSummary.routineName} is saved to your workout history.</p>
+      <h2 id="forge-complete-title">{completedSummary.routineName} complete.</h2>
+      <p>Another workout in the books.</p>
       <div className="forge-complete-stats">
         <div><strong>{completedSummary.exercises.length}</strong><span>Exercises</span></div>
         <div><strong>{completedSummary.exercises.reduce((sum, ex) => sum + ex.sets.length, 0)}</strong><span>Sets logged</span></div>
         <div><strong>{Math.max(1, Math.round((new Date(completedSummary.finishedAt || new Date().toISOString()).getTime() - new Date(completedSummary.startedAt).getTime()) / 60000))} min</strong><span>Elapsed</span></div>
       </div>
+      <section className="forge-complete-section">
+        <h3>Muscles trained</h3>
+        {completion?.muscles.length ? <>
+          <div className="forge-muscle-coverage">{completion.muscles.map(([name, sets]) => <div className="forge-muscle-row" key={name}>
+            <div><strong>{name}</strong><small>{sets.direct ? `${sets.direct} primary` : ""}{sets.direct && sets.secondary ? " · " : ""}{sets.secondary ? `${sets.secondary} secondary` : ""} set involvements</small></div>
+            <div className="forge-muscle-meter"><span style={{ width: `${Math.min(100, (sets.direct + sets.secondary * .35) / Math.max(1, ...completion.muscles.map(([, v]) => v.direct + v.secondary * .35)) * 100)}%` }} /></div>
+          </div>)}</div>
+          <small className="forge-insight-note">Exercise-based estimates. One set can involve multiple muscles; this is not a measure of muscle growth.</small>
+        </> : <p>Muscle mappings unavailable for these exercises.</p>}
+      </section>
+      <div className="forge-xp-compact" aria-live="polite">
+        <div><strong>Level {game.level}</strong><span>+{completedReward?.xp ?? 0} XP</span></div>
+        <div className="forge-xp-track"><div style={{ width: `${game.progress / game.nextLevelXp * 100}%` }} /></div>
+        <small>{game.progress} / {game.nextLevelXp} XP toward next level</small>
+      </div>
       <div className="forge-celebration-streak">
-        <strong>{completionStreak.currentCount} / {completionStreak.target} workouts this week</strong>
-        <span>{completionStreak.streak} week streak · XP rewards coming soon</span>
+        <div className="forge-streak-heading"><strong>{completionStreak.currentCount} / {completionStreak.target} workouts this week</strong><span>{completionStreak.streak} week streak</span></div>
+        <div className="forge-celebration-week" aria-label="Workouts this Sunday through Saturday">
+          {Array.from({ length: 7 }, (_, index) => {
+            const now = new Date();
+            const sunday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+            const day = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + index);
+            const count = history.filter(session => {
+              const started = new Date(session.startedAt);
+              return started.getFullYear() === day.getFullYear() && started.getMonth() === day.getMonth() && started.getDate() === day.getDate() && session.exercises.some(exercise => exercise.sets.some(set => set.completed));
+            }).length;
+            return <div className="forge-celebration-day" key={index} title={`${count} workout${count === 1 ? "" : "s"}`}>
+              <small>{["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][index]}</small>
+              <span className={count ? "has-workout" : ""}>{count ? "✓" : "·"}</span>
+              <small>{day.getDate()}</small>
+            </div>;
+          })}
+        </div>
       </div>
       <div className="forge-complete-actions">
         <button className="forge-primary" onClick={() => { setOpenHistoryId(completedSummary.id); setCompletedSummary(null); setShowSavedHistory(true); }}>View history</button>

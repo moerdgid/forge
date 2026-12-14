@@ -1,3 +1,4 @@
+import { gameStats } from "./gamification";
 import { progressionFor, weeklyStreak } from "./trainingInsights";
 import { useEffect, useMemo, useState } from "react";
 import type { Exercise } from "./types/exercise";
@@ -51,19 +52,50 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
   const max = Math.max(1, ...series.map(item => item.best));
   const suggestions = names.map(([id]) => progressionFor(id, history, routines)).filter(result => result?.status === "increase");
   const streak = weeklyStreak(history);
+  const game = gameStats(history);
   const totalSets = results.reduce((sum, result) => sum + result.completedSets, 0);
   const uniqueWorkouts = history.length;
   const exerciseInfo = exercises.find(exercise => exercise.id === chosen);
+  const completedSessions = history.filter(s=>s.exercises.some(e=>e.sets.some(x=>x.completed)));
+  const counts = new Map<string,number>();
+  const exerciseCounts = new Map<string,number>();
+  const hours = Array.from({length:24},()=>0);
+  const days = Array.from({length:7},()=>0);
+  let volume = 0, miles = 0, timed = 0;
+  const muscleCounts = new Map<string,number>();
+  const muscleLabels: Record<string,string> = {pectoralis_major:"Chest",pectoralis_minor:"Chest",triceps_brachii:"Triceps",biceps_brachii:"Biceps",latissimus_dorsi:"Back",rhomboids:"Back",trapezius:"Back",anterior_deltoid:"Shoulders",lateral_deltoid:"Shoulders",posterior_deltoid:"Shoulders",rectus_abdominis:"Abs / Core",obliques:"Abs / Core",quadriceps:"Quads",hamstrings:"Hamstrings",gluteus_maximus:"Glutes",gluteus_medius:"Glutes",gastrocnemius:"Calves",soleus:"Calves"};
+  for(const session of completedSessions){
+    const date=new Date(session.startedAt);
+    if(!Number.isNaN(date.getTime())){hours[date.getHours()]++;days[date.getDay()]++;}
+    const name=session.routineName||"Workout";
+    counts.set(name,(counts.get(name)||0)+1);
+    for(const item of session.exercises){
+      const done=item.sets.filter(x=>x.completed);
+      if(!done.length)continue;
+      exerciseCounts.set(item.name,(exerciseCounts.get(item.name)||0)+1);
+      for(const set of done){volume+=(Number(set.weight)||0)*(Number(set.reps)||0)*(item.type==="reps"?1:0);miles+=item.type==="distance"?(Number(set.miles)||0):0;timed+=item.type==="duration"?(Number(set.seconds)||0):0;}
+      const info=exercises.find(x=>x.id===item.exerciseId);
+      const muscles=new Set((info?.primary_muscles||[]).map(m=>muscleLabels[m]||m.replaceAll("_"," ")));
+      for(const muscle of muscles)muscleCounts.set(muscle,(muscleCounts.get(muscle)||0)+done.length);
+    }
+  }
+  const favorite=[...counts].sort((a,b)=>b[1]-a[1])[0];
+  const favoriteExercise=[...exerciseCounts].sort((a,b)=>b[1]-a[1])[0];
+  const busiestDay=days.indexOf(Math.max(...days));
+  const busiestHour=hours.indexOf(Math.max(...hours));
+  const muscleRanking=[...muscleCounts].sort((a,b)=>b[1]-a[1]).slice(0,7);
+  const maxMuscle=Math.max(1,...muscleRanking.map(x=>x[1]));
+  const weekCounts=Array.from({length:8},(_,i)=>{const now=new Date();const sunday=new Date(now.getFullYear(),now.getMonth(),now.getDate()-now.getDay()-(7-i)*7);const end=new Date(sunday);end.setDate(end.getDate()+7);return {label:`W${i+1}`,value:completedSessions.filter(s=>{const d=new Date(s.startedAt);return d>=sunday&&d<end}).length};});
+  const maxWeek=Math.max(1,...weekCounts.map(w=>w.value));
+  const [achievementCategory,setAchievementCategory]=useState("All");
+  const [showAchievements,setShowAchievements]=useState(false);
+  const visibleAchievements=game.achievements.filter(a=>achievementCategory==="All"||a.category===achievementCategory);
+  const unlocked=game.achievements.filter(a=>a.unlocked);
   return (
     <section className="forge-progress routines-page">
       <div className="eyebrow">TRAINING / PROGRESS</div>
       <h1>Progress</h1>
       <p className="forge-progress-intro">Your training history, weekly consistency, and performance-based progression cues.</p>
-      <div className="forge-progress-stats">
-        <div><small>WORKOUTS</small><strong>{uniqueWorkouts}</strong></div>
-        <div><small>SETS LOGGED</small><strong>{totalSets}</strong></div>
-        <div><small>EXERCISES TRACKED</small><strong>{names.length}</strong></div>
-      </div>
       <div className="forge-progress-panel forge-weekly-panel">
         <div className="forge-progress-panel-head"><div><h2>Weekly workout streak</h2><p>Three completed workouts each Sunday–Saturday week. Sessions count on their start date.</p></div><div className="forge-progress-record"><small>CURRENT STREAK</small><strong>{streak.streak} week{streak.streak === 1 ? "" : "s"}</strong></div></div>
         <div className="forge-weekly-summary"><strong>{streak.currentCount} / {streak.target}</strong><span>workouts this week{streak.currentCount >= streak.target ? " · Goal reached" : ""}</span></div>
@@ -85,6 +117,25 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
         </div>
         <div className="forge-weekly-track"><div style={{ width: `${Math.min(100, streak.currentCount / streak.target * 100)}%` }} /></div>
         <p className="forge-progress-muted">Extra workouts count toward your total and weekly activity. The streak advances once per qualifying week.</p>
+      </div>
+      <div className="forge-progress-stats">
+        <div><small>WORKOUTS</small><strong>{uniqueWorkouts}</strong></div>
+        <div><small>SETS LOGGED</small><strong>{totalSets}</strong></div>
+        <div><small>EXERCISES TRACKED</small><strong>{names.length}</strong></div>
+      </div>
+      <div className="forge-insight-grid">
+        <div className="forge-insight-card terracotta"><small>FAVORITE ROUTINE</small><strong>{favorite?.[0]||"Not yet"}</strong><span>{favorite?`${favorite[1]} sessions logged`:"Complete a workout to discover it"}</span></div>
+        <div className="forge-insight-card slate"><small>FAVORITE EXERCISE</small><strong>{favoriteExercise?.[0]||"Not yet"}</strong><span>{favoriteExercise?`${favoriteExercise[1]} workout appearances`:"No exercise history yet"}</span></div>
+        <div className="forge-insight-card sage"><small>YOUR TRAINING HOUR</small><strong>{completedSessions.length?new Date(2026,0,1,busiestHour).toLocaleTimeString([], {hour:"numeric"}):"—"}</strong><span>{completedSessions.length?`${["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][busiestDay]} is your most active day`:"Waiting for your first session"}</span></div>
+      </div>
+      <div className="forge-dashboard-split">
+        <section className="forge-progress-panel forge-activity-panel"><h2>Training activity</h2><p>Completed workouts over the last eight Sunday–Saturday weeks.</p><div className="forge-activity-bars">{weekCounts.map(w=><div className="forge-activity-column" key={w.label}><strong>{w.value}</strong><div><span style={{height:`${Math.max(w.value?8:2,w.value/maxWeek*100)}%`}} /></div><small>{w.label}</small></div>)}</div></section>
+        <section className="forge-progress-panel forge-game-panel"><div className="forge-progress-panel-head"><div><div className="eyebrow">YOUR TRAINING LEVEL</div><h2>Level {game.level}</h2><p>{game.xp.toLocaleString()} lifetime XP</p></div><strong className="forge-level-accent">{unlocked.length} / {game.achievements.length}</strong></div><div className="forge-xp-track"><div style={{width:`${game.progress/game.nextLevelXp*100}%`}} /></div><small>{game.nextLevelXp-game.progress} XP to next level · Achievements unlocked</small><div className="forge-recent-achievements">{unlocked.slice(-3).reverse().map(a=><div key={a.id}><span>✦</span><strong>{a.title}</strong></div>)}</div><button type="button" className="forge-achievements-toggle" onClick={()=>setShowAchievements(!showAchievements)}>{showAchievements?"Hide achievements":"View all achievements"} →</button></section>
+      </div>
+      {showAchievements && <section className="forge-progress-panel forge-achievement-library"><div className="forge-progress-panel-head"><div><h2>Achievements</h2><p>{unlocked.length} of {game.achievements.length} unlocked · All milestones are calculated from saved workouts.</p></div></div><div className="forge-achievement-filters">{["All","Training","Consistency","Strength","Variety","Endurance","Hidden","Levels"].map(cat=><button key={cat} type="button" className={achievementCategory===cat?"selected":""} onClick={()=>setAchievementCategory(cat)}>{cat}</button>)}</div><div className="forge-achievements">{visibleAchievements.map(a=><div key={a.id} className={`forge-achievement ${a.unlocked?"unlocked":""}`}><span aria-hidden="true">{a.unlocked?"✦":"◇"}</span><div><strong>{a.title}</strong><small>{a.detail}</small></div></div>)}</div></section>}
+      <div className="forge-dashboard-split">
+        <section className="forge-progress-panel forge-muscle-panel"><h2>Muscle balance</h2><p>Completed primary-muscle set involvements, not a measure of muscle growth.</p>{muscleRanking.length?muscleRanking.map(([name,count])=><div className="forge-muscle-stat" key={name}><div><span>{name}</span><strong>{count} sets</strong></div><div className="forge-muscle-stat-track"><span style={{width:`${count/maxMuscle*100}%`}} /></div></div>):<p className="forge-progress-muted">Your muscle breakdown will appear after a workout.</p>}</section>
+        <section className="forge-progress-panel forge-numbers-panel"><h2>By the numbers</h2><p>Lifetime totals from completed workout logs.</p><div><span>Training volume <small>Weight × reps</small></span><strong>{Math.round(volume).toLocaleString()} lb</strong></div><div><span>Cardio distance</span><strong>{Number(miles.toFixed(2))} mi</strong></div><div><span>Timed exercises</span><strong>{Math.round(timed/60)} min</strong></div><div><span>Average sets / workout</span><strong>{completedSessions.length?(totalSets/completedSessions.length).toFixed(1):"0"}</strong></div></section>
       </div>
       {!results.length ? <div className="forge-progress-panel">Finish a workout to start building your progress history.</div> : <>
         <div className="forge-progress-panel">
