@@ -1,148 +1,586 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { Exercise, ExerciseDataset } from './types/Exercise';
-import './App.css';
+import { useEffect, useMemo, useState } from "react";
+import type { Exercise, ExerciseDataset } from "./types/exercise";
+import "./App.css";
+import { RoutineBuilder } from "./RoutineBuilder";
 
 const GROUPS: Record<string, string[]> = {
-  Chest: ['pectoralis'],
-  Back: ['latissimus', 'rhomboid', 'trapezius', 'teres_major'],
-  Shoulders: ['deltoid'],
-  Biceps: ['biceps', 'brachialis'],
-  Triceps: ['triceps'],
-  Forearms: ['forearm', 'brachioradialis'],
-  Core: ['abdominis', 'oblique', 'serratus', 'transverse_abdominis'],
-  Quads: ['quadriceps', 'rectus_femoris', 'vastus'],
-  Hamstrings: ['hamstring', 'biceps_femoris', 'semitendinosus', 'semimembranosus'],
-  Glutes: ['gluteus'],
-  Calves: ['gastrocnemius', 'soleus', 'calf'],
-  Hips: ['hip_flexor', 'adductor', 'abductor', 'iliopsoas'],
+  Chest: ["pectoralis"],
+  Back: ["latissimus", "rhomboid", "trapezius", "teres_major"],
+  Shoulders: ["deltoid"],
+  Biceps: ["biceps", "brachialis"],
+  Triceps: ["triceps"],
+  Forearms: ["forearm", "brachioradialis"],
+  Core: ["abdominis", "oblique", "serratus", "transverse_abdominis"],
+  Quads: ["quadriceps", "rectus_femoris", "vastus"],
+  Hamstrings: [
+    "hamstring",
+    "biceps_femoris",
+    "semitendinosus",
+    "semimembranosus",
+  ],
+  Glutes: ["gluteus"],
+  Calves: ["gastrocnemius", "soleus", "calf"],
+  Hips: ["hip_flexor", "adductor", "abductor", "iliopsoas"],
 };
 const assetUrl = (path?: string): string | undefined => {
   if (!path) return undefined;
   if (/^https:\/\//i.test(path)) return path;
-  return `/${path.replace(/^\/?(?:public\/)?/, '')}`;
+  return `/${path.replace(/^\/?(?:public\/)?/, "")}`;
 };
-const movementImages = (exercise: Exercise): { label: string; url: string }[] => {
+const movementImages = (
+  exercise: Exercise,
+): { label: string; url: string }[] => {
   const flat = exercise.images?.flat;
   if (!flat) return [];
-  if (typeof flat === 'string') return [{ label: 'Movement', url: assetUrl(flat)! }];
-  if (Array.isArray(flat)) return flat.map((path, i) => ({ label: `Movement ${i + 1}`, url: assetUrl(path)! }));
-  const images = Object.entries(flat).filter((entry): entry is [string, string] => typeof entry[1] === 'string' && !!entry[1]);
-  const ordered = images.sort(([a], [b]) => (a === 'start' ? -1 : b === 'start' ? 1 : a === 'peak' ? -1 : b === 'peak' ? 1 : 0));
-  return ordered.map(([label, path]) => ({ label: label === 'main' ? 'Movement' : label, url: assetUrl(path)! }));
+  if (typeof flat === "string")
+    return [{ label: "Movement", url: assetUrl(flat)! }];
+  if (Array.isArray(flat))
+    return flat.map((path, i) => ({
+      label: `Movement ${i + 1}`,
+      url: assetUrl(path)!,
+    }));
+  const images = Object.entries(flat).filter(
+    (entry): entry is [string, string] =>
+      typeof entry[1] === "string" && !!entry[1],
+  );
+  const ordered = images.sort(([a], [b]) =>
+    a === "start"
+      ? -1
+      : b === "start"
+        ? 1
+        : a === "peak"
+          ? -1
+          : b === "peak"
+            ? 1
+            : 0,
+  );
+  return ordered.map(([label, path]) => ({
+    label: label === "main" ? "Movement" : label,
+    url: assetUrl(path)!,
+  }));
 };
-const muscleImageUrl = (muscle: string) => `/images/muscles/${muscle.replaceAll('_', '-')}.webp`;
-const label = (value: string) => value.replaceAll('_', ' ').replace(/\b\w/g, c => c.toUpperCase());
-const belongs = (muscle: string, group: string) => GROUPS[group]?.some(term => muscle.toLowerCase().includes(term)) ?? false;
+const muscleImageUrl = (muscle: string) =>
+  `/images/muscles/${muscle.replaceAll("_", "-")}.webp`;
+const label = (value: string) =>
+  value.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
+const belongs = (muscle: string, group: string) =>
+  GROUPS[group]?.some((term) => muscle.toLowerCase().includes(term)) ?? false;
 const readFavorites = (): string[] => {
-  try { return JSON.parse(localStorage.getItem('forge:favorites') || '[]') as string[]; }
-  catch { return []; }
+  try {
+    return JSON.parse(
+      localStorage.getItem("forge:favorites") || "[]",
+    ) as string[];
+  } catch {
+    return [];
+  }
 };
 
 function ExerciseVisual({ exercise }: { exercise: Exercise }) {
   const images = movementImages(exercise);
   return (
     <div className="movement-gallery">
-      {images.length ? images.map(({ label: imageLabel, url }) => (
-        <div className="movement-frame" key={url}>
-          <img src={url} alt={`${exercise.name_en}: ${imageLabel}`} loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }} />
-          <span>{label(imageLabel)}</span>
+      {images.length ? (
+        images.map(({ label: imageLabel, url }) => (
+          <div className="movement-frame" key={url}>
+            <img
+              src={url}
+              alt={`${exercise.name_en}: ${imageLabel}`}
+              loading="lazy"
+              onError={(event) => {
+                event.currentTarget.style.display = "none";
+              }}
+            />
+            <span>{label(imageLabel)}</span>
+          </div>
+        ))
+      ) : (
+        <div className="image-unavailable">
+          No movement illustration available
         </div>
-      )) : <div className="image-unavailable">No movement illustration available</div>}
+      )}
     </div>
   );
 }
 
 function MuscleVisual({ muscle }: { muscle: string }) {
   const [failed, setFailed] = useState(false);
-  return <div className="muscle-visual">
-    {!failed && <img src={muscleImageUrl(muscle)} alt={`${label(muscle)} anatomy`} loading="lazy" onError={() => setFailed(true)} />}
-    <span>{label(muscle)}</span>
-  </div>;
+  return (
+    <div className="muscle-visual">
+      {!failed && (
+        <img
+          src={muscleImageUrl(muscle)}
+          alt={`${label(muscle)} anatomy`}
+          loading="lazy"
+          onError={() => setFailed(true)}
+        />
+      )}
+      <span>{label(muscle)}</span>
+    </div>
+  );
 }
 
 function App() {
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [search, setSearch] = useState('');
-  const [group, setGroup] = useState('All muscles');
-  const [difficulty, setDifficulty] = useState('All levels');
-  const [category, setCategory] = useState('All types');
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [group, setGroup] = useState("All muscles");
+  const [difficulty, setDifficulty] = useState("All levels");
+  const [category, setCategory] = useState("All types");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [favorites, setFavorites] = useState<string[]>(readFavorites);
   const [selected, setSelected] = useState<Exercise | null>(null);
   const [visible, setVisible] = useState(24);
+  const [page, setPage] = useState<"library" | "routines">("library");
+  const [addExercise, setAddExercise] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    fetch('/data/exercises.json')
-      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json() as Promise<ExerciseDataset>; })
-      .then(data => {
-        if (!Array.isArray(data.exercises)) throw new Error('Invalid exercise dataset');
+    fetch("/data/exercises.json")
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json() as Promise<ExerciseDataset>;
+      })
+      .then((data) => {
+        if (!Array.isArray(data.exercises))
+          throw new Error("Invalid exercise dataset");
         if (active) setExercises(data.exercises);
       })
-      .catch(err => { if (active) setError(`Could not load exercises: ${String(err.message || err)}`); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+      .catch((err) => {
+        if (active)
+          setError(`Could not load exercises: ${String(err.message || err)}`);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  useEffect(() => { localStorage.setItem('forge:favorites', JSON.stringify(favorites)); }, [favorites]);
-  useEffect(() => { setVisible(24); }, [search, group, difficulty, category, favoritesOnly]);
+  useEffect(() => {
+    localStorage.setItem("forge:favorites", JSON.stringify(favorites));
+  }, [favorites]);
+  useEffect(() => {
+    setVisible(24);
+  }, [search, group, difficulty, category, favoritesOnly]);
   useEffect(() => {
     if (!selected) return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setSelected(null); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSelected(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [selected]);
 
-  const categories = useMemo(() => [...new Set(exercises.map(e => e.category).filter((x): x is string => Boolean(x)))].sort(), [exercises]);
+  const categories = useMemo(
+    () =>
+      [
+        ...new Set(
+          exercises
+            .map((e) => e.category)
+            .filter((x): x is string => Boolean(x)),
+        ),
+      ].sort(),
+    [exercises],
+  );
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
-    return exercises.filter(e =>
-      (!q || [e.name_en, e.description_en || '', ...(e.primary_muscles || []), ...(e.secondary_muscles || [])].join(' ').toLowerCase().includes(q)) &&
-      (group === 'All muscles' || [...(e.primary_muscles || []), ...(e.secondary_muscles || [])].some(m => belongs(m, group))) &&
-      (difficulty === 'All levels' || e.difficulty === difficulty) &&
-      (category === 'All types' || e.category === category) &&
-      (!favoritesOnly || favorites.includes(e.id))
+    return exercises.filter(
+      (e) =>
+        (!q ||
+          [
+            e.name_en,
+            e.description_en || "",
+            ...(e.primary_muscles || []),
+            ...(e.secondary_muscles || []),
+          ]
+            .join(" ")
+            .toLowerCase()
+            .includes(q)) &&
+        (group === "All muscles" ||
+          [...(e.primary_muscles || []), ...(e.secondary_muscles || [])].some(
+            (m) => belongs(m, group),
+          )) &&
+        (difficulty === "All levels" || e.difficulty === difficulty) &&
+        (category === "All types" || e.category === category) &&
+        (!favoritesOnly || favorites.includes(e.id)),
     );
-  }, [exercises, search, group, difficulty, category, favoritesOnly, favorites]);
-  const toggleFavorite = (id: string) => setFavorites(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
-  const reset = () => { setSearch(''); setGroup('All muscles'); setDifficulty('All levels'); setCategory('All types'); setFavoritesOnly(false); };
+  }, [
+    exercises,
+    search,
+    group,
+    difficulty,
+    category,
+    favoritesOnly,
+    favorites,
+  ]);
+  const toggleFavorite = (id: string) =>
+    setFavorites((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  const reset = () => {
+    setSearch("");
+    setGroup("All muscles");
+    setDifficulty("All levels");
+    setCategory("All types");
+    setFavoritesOnly(false);
+  };
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <div className="brand"><img className="brand-logo" src="/forge-logo.svg" alt="Forge" /></div>
+        <div className="brand">
+          <img className="brand-logo" src="/forge-logo.svg" alt="Forge" />
+        </div>
         <div className="sidebar-section">WORKSPACE</div>
-        <button className="nav-link active" type="button"><span>▦</span> Exercise library</button>
-        <div className="nav-link muted"><span>◫</span> My routines <em>SOON</em></div>
-        <div className="nav-link muted"><span>◷</span> Workout history <em>SOON</em></div>
-        <div className="nav-link muted"><span>▥</span> Progress <em>SOON</em></div>
-        <div className="sidebar-bottom"><div className="status-dot"/> LOCAL PROTOTYPE <p>Build strength. Track progress.</p></div>
+        <button
+          className={`nav-link ${page === "library" ? "active" : ""}`}
+          type="button"
+          onClick={() => setPage("library")}
+        >
+          <span>▦</span> Exercise library
+        </button>
+        <button
+          className={`nav-link ${page === "routines" ? "active" : ""}`}
+          type="button"
+          onClick={() => setPage("routines")}
+        >
+          <span>◫</span> My routines
+        </button>
+        <div className="nav-link muted">
+          <span>◷</span> Workout history <em>SOON</em>
+        </div>
+        <div className="nav-link muted">
+          <span>▥</span> Progress <em>SOON</em>
+        </div>
+        <div className="sidebar-bottom">
+          <div className="status-dot" /> LOCAL PROTOTYPE{" "}
+          <p>Build strength. Track progress.</p>
+        </div>
       </aside>
       <main className="main-content">
-        <header className="topbar"><span>FORGE <span className="slash">/</span> LIBRARY</span><span className="topbar-right"><span className="tiny-square"/> VERSION 0.1</span></header>
-        <section className="hero">
-          <div className="hero-copy">
-            <div className="eyebrow">EXERCISE LIBRARY</div>
-            <h1>Find your next exercise.</h1>
-            <p>Explore movements, see the muscles they train, and save the ones you use.</p>
-          </div>
-          <div className="hero-meta" aria-label="Library statistics">
-            <div><b>{exercises.length || '—'}</b><span>Exercises</span></div>
-            <div><b>{Object.keys(GROUPS).length}</b><span>Muscle groups</span></div>
-            <div><b>{favorites.length}</b><span>Saved</span></div>
-          </div>
-        </section>
-        <section className="library-section">
-          <div className="section-heading"><div><div className="eyebrow">BROWSE MOVEMENTS</div><h2>Find an exercise</h2></div><span className="result-count">{loading ? 'LOADING' : `${filtered.length} RESULTS`}</span></div>
-          <div className="toolbar"><label className="search-field"><span aria-hidden="true">⌕</span><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search exercises or muscles..." aria-label="Search exercises"/></label><button type="button" className={`favorites-filter ${favoritesOnly ? 'on' : ''}`} onClick={() => setFavoritesOnly(v => !v)} aria-pressed={favoritesOnly}>☆ <span>Saved only</span></button></div>
-          <div className="filters"><label> MUSCLE GROUP<select value={group} onChange={e => setGroup(e.target.value)}><option>All muscles</option>{Object.keys(GROUPS).map(g => <option key={g}>{g}</option>)}</select></label><label>DIFFICULTY<select value={difficulty} onChange={e => setDifficulty(e.target.value)}><option>All levels</option>{['beginner','intermediate','advanced'].map(d => <option key={d} value={d}>{label(d)}</option>)}</select></label><label>EXERCISE TYPE<select value={category} onChange={e => setCategory(e.target.value)}><option>All types</option>{categories.map(c => <option key={c} value={c}>{label(c)}</option>)}</select></label><button type="button" className="clear-button" onClick={reset}>Clear filters ↗</button></div>
-          {loading ? <div className="empty-state">Loading the exercise database…</div> : error ? <div className="empty-state error">{error}<p>Make sure <code>public/data/exercises.json</code> exists.</p></div> : filtered.length === 0 ? <div className="empty-state">No matching exercises.<p>Try another search or clear your filters.</p><button type="button" onClick={reset}>Reset filters</button></div> : <><div className="exercise-grid">{filtered.slice(0, visible).map((exercise) => <article className="exercise-card" key={exercise.id}><div className="card-top"><span className="card-number">{label(exercise.category || 'Exercise')}</span><button type="button" className={`favorite-button ${favorites.includes(exercise.id) ? 'saved' : ''}`} aria-label={favorites.includes(exercise.id) ? 'Remove from saved' : 'Save exercise'} onClick={() => toggleFavorite(exercise.id)}>{favorites.includes(exercise.id) ? '★' : '☆'}</button></div><button className="card-main" type="button" onClick={() => setSelected(exercise)}><div className="category-tag">{label(exercise.body_part || 'Movement')}</div><h3>{exercise.name_en}</h3><div className="muscle-list">{(exercise.primary_muscles || []).slice(0, 3).map(m => <span key={m}>{label(m)}</span>)}</div><div className="card-footer"><span>{label(exercise.difficulty || 'Unspecified')}</span><span className="view-detail">DETAILS ↗</span></div></button></article>)}</div>{visible < filtered.length && <button className="load-more" type="button" onClick={() => setVisible(v => v + 24)}>Load more exercises <span>↓</span></button>}</>}
-          <footer className="page-footer">FORGE / A MOERDYK.DEV PROJECT <span>EXERCISE DATA BY <a href="https://repdb.co" target="_blank" rel="noreferrer">REPDB</a></span></footer>
-        </section>
+        <header className="topbar">
+          <span>
+            FORGE <span className="slash">/</span>{" "}
+            {page === "library" ? "LIBRARY" : "ROUTINES"}
+          </span>
+          <span className="topbar-right">
+            <span className="tiny-square" /> VERSION 0.1
+          </span>
+        </header>
+        {page === "library" ? (
+          <>
+            <section className="hero">
+              <div className="hero-copy">
+                <div className="eyebrow">EXERCISE LIBRARY</div>
+                <h1>Find your next exercise.</h1>
+                <p>
+                  Explore movements, see the muscles they train, and save the
+                  ones you use.
+                </p>
+              </div>
+              <div className="hero-meta" aria-label="Library statistics">
+                <div>
+                  <b>{exercises.length || "—"}</b>
+                  <span>Exercises</span>
+                </div>
+                <div>
+                  <b>{Object.keys(GROUPS).length}</b>
+                  <span>Muscle groups</span>
+                </div>
+                <div>
+                  <b>{favorites.length}</b>
+                  <span>Saved</span>
+                </div>
+              </div>
+            </section>
+            <section className="library-section">
+              <div className="section-heading">
+                <div>
+                  <div className="eyebrow">BROWSE MOVEMENTS</div>
+                  <h2>Find an exercise</h2>
+                </div>
+                <span className="result-count">
+                  {loading ? "LOADING" : `${filtered.length} RESULTS`}
+                </span>
+              </div>
+              <div className="toolbar">
+                <label className="search-field">
+                  <span aria-hidden="true">⌕</span>
+                  <input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search exercises or muscles..."
+                    aria-label="Search exercises"
+                  />
+                </label>
+                <button
+                  type="button"
+                  className={`favorites-filter ${favoritesOnly ? "on" : ""}`}
+                  onClick={() => setFavoritesOnly((v) => !v)}
+                  aria-pressed={favoritesOnly}
+                >
+                  ☆ <span>Saved only</span>
+                </button>
+              </div>
+              <div className="filters">
+                <label>
+                  {" "}
+                  MUSCLE GROUP
+                  <select
+                    value={group}
+                    onChange={(e) => setGroup(e.target.value)}
+                  >
+                    <option>All muscles</option>
+                    {Object.keys(GROUPS).map((g) => (
+                      <option key={g}>{g}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  DIFFICULTY
+                  <select
+                    value={difficulty}
+                    onChange={(e) => setDifficulty(e.target.value)}
+                  >
+                    <option>All levels</option>
+                    {["beginner", "intermediate", "advanced"].map((d) => (
+                      <option key={d} value={d}>
+                        {label(d)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  EXERCISE TYPE
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                  >
+                    <option>All types</option>
+                    {categories.map((c) => (
+                      <option key={c} value={c}>
+                        {label(c)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button type="button" className="clear-button" onClick={reset}>
+                  Clear filters ↗
+                </button>
+              </div>
+              {loading ? (
+                <div className="empty-state">
+                  Loading the exercise database…
+                </div>
+              ) : error ? (
+                <div className="empty-state error">
+                  {error}
+                  <p>
+                    Make sure <code>public/data/exercises.json</code> exists.
+                  </p>
+                </div>
+              ) : filtered.length === 0 ? (
+                <div className="empty-state">
+                  No matching exercises.
+                  <p>Try another search or clear your filters.</p>
+                  <button type="button" onClick={reset}>
+                    Reset filters
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="exercise-grid">
+                    {filtered.slice(0, visible).map((exercise) => (
+                      <article className="exercise-card" key={exercise.id}>
+                        <div className="card-top">
+                          <span className="card-number">
+                            {label(exercise.category || "Exercise")}
+                          </span>
+                          <button
+                            type="button"
+                            className={`favorite-button ${favorites.includes(exercise.id) ? "saved" : ""}`}
+                            aria-label={
+                              favorites.includes(exercise.id)
+                                ? "Remove from saved"
+                                : "Save exercise"
+                            }
+                            onClick={() => toggleFavorite(exercise.id)}
+                          >
+                            {favorites.includes(exercise.id) ? "★" : "☆"}
+                          </button>
+                        </div>
+                        <button
+                          className="card-main"
+                          type="button"
+                          onClick={() => setSelected(exercise)}
+                        >
+                          <div className="category-tag">
+                            {label(exercise.body_part || "Movement")}
+                          </div>
+                          <h3>{exercise.name_en}</h3>
+                          <div className="muscle-list">
+                            {(exercise.primary_muscles || [])
+                              .slice(0, 3)
+                              .map((m) => (
+                                <span key={m}>{label(m)}</span>
+                              ))}
+                          </div>
+                          <div className="card-footer">
+                            <span>
+                              {label(exercise.difficulty || "Unspecified")}
+                            </span>
+                            <span className="view-detail">DETAILS ↗</span>
+                          </div>
+                        </button>
+                      </article>
+                    ))}
+                  </div>
+                  {visible < filtered.length && (
+                    <button
+                      className="load-more"
+                      type="button"
+                      onClick={() => setVisible((v) => v + 24)}
+                    >
+                      Load more exercises <span>↓</span>
+                    </button>
+                  )}
+                </>
+              )}
+              <footer className="page-footer">
+                FORGE / A MOERDYK.DEV PROJECT{" "}
+                <span>
+                  EXERCISE DATA BY{" "}
+                  <a href="https://repdb.co" target="_blank" rel="noreferrer">
+                    REPDB
+                  </a>
+                </span>
+              </footer>
+            </section>
+          </>
+        ) : (
+          <RoutineBuilder
+            exercises={exercises}
+            addExerciseId={addExercise}
+            onAddHandled={() => setAddExercise(null)}
+          />
+        )}
       </main>
-      {selected && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSelected(null); }}><section className="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><div className="modal-top"><span>EXERCISE / {selected.id.toUpperCase()}</span><button type="button" onClick={() => setSelected(null)} aria-label="Close details">✕</button></div><div className="modal-body"><div className="detail-visual"><h3>MOVEMENT DEMONSTRATION</h3><ExerciseVisual exercise={selected} /></div><div className="eyebrow">MOVEMENT DETAILS</div><h2 id="detail-title">{selected.name_en}</h2><div className="detail-tags"><span>{label(selected.category || 'Exercise')}</span><span>{label(selected.difficulty || 'Unspecified')}</span>{selected.is_bodyweight && <span>Bodyweight</span>}{selected.is_unilateral && <span>Unilateral</span>}</div>{selected.description_en && <p className="detail-description">{selected.description_en}</p>}<div className="muscle-illustrations"><h3>MUSCLES TARGETED</h3><div className="muscle-image-grid">{[...new Set([...(selected.primary_muscles || []), ...(selected.secondary_muscles || [])])].map(m => <MuscleVisual key={m} muscle={m} />)}</div></div><div className="detail-columns"><div><h3>PRIMARY MUSCLES</h3><div className="detail-muscles">{(selected.primary_muscles || []).map(m => <span key={m}>{label(m)}</span>)}</div></div><div><h3>SECONDARY MUSCLES</h3><div className="detail-muscles secondary">{(selected.secondary_muscles || []).map(m => <span key={m}>{label(m)}</span>)}</div></div></div>{Boolean(selected.instructions_en?.length) && <div className="instructions"><h3>HOW TO PERFORM</h3><ol>{selected.instructions_en?.map((step, i) => <li key={i}>{step}</li>)}</ol></div>}{Boolean(selected.tips_en?.length) && <div className="instructions"><h3>TECHNIQUE NOTES</h3><ul>{selected.tips_en?.map((tip, i) => <li key={i}>{tip}</li>)}</ul></div>}<button type="button" className="modal-save" onClick={() => toggleFavorite(selected.id)}>{favorites.includes(selected.id) ? '★ Saved to favorites' : '☆ Save exercise'}</button></div></section></div>}
+      {selected && (
+        <div
+          className="modal-backdrop"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setSelected(null);
+          }}
+        >
+          <section
+            className="detail-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="detail-title"
+          >
+            <div className="modal-top">
+              <span>EXERCISE / {selected.id.toUpperCase()}</span>
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                aria-label="Close details"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="modal-body">
+              <div className="detail-visual">
+                <h3>MOVEMENT DEMONSTRATION</h3>
+                <ExerciseVisual exercise={selected} />
+              </div>
+              <div className="eyebrow">MOVEMENT DETAILS</div>
+              <h2 id="detail-title">{selected.name_en}</h2>
+              <div className="detail-tags">
+                <span>{label(selected.category || "Exercise")}</span>
+                <span>{label(selected.difficulty || "Unspecified")}</span>
+                {selected.is_bodyweight && <span>Bodyweight</span>}
+                {selected.is_unilateral && <span>Unilateral</span>}
+              </div>
+              {selected.description_en && (
+                <p className="detail-description">{selected.description_en}</p>
+              )}
+              <div className="muscle-illustrations">
+                <h3>MUSCLES TARGETED</h3>
+                <div className="muscle-image-grid">
+                  {[
+                    ...new Set([
+                      ...(selected.primary_muscles || []),
+                      ...(selected.secondary_muscles || []),
+                    ]),
+                  ].map((m) => (
+                    <MuscleVisual key={m} muscle={m} />
+                  ))}
+                </div>
+              </div>
+              <div className="detail-columns">
+                <div>
+                  <h3>PRIMARY MUSCLES</h3>
+                  <div className="detail-muscles">
+                    {(selected.primary_muscles || []).map((m) => (
+                      <span key={m}>{label(m)}</span>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <h3>SECONDARY MUSCLES</h3>
+                  <div className="detail-muscles secondary">
+                    {(selected.secondary_muscles || []).map((m) => (
+                      <span key={m}>{label(m)}</span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              {Boolean(selected.instructions_en?.length) && (
+                <div className="instructions">
+                  <h3>HOW TO PERFORM</h3>
+                  <ol>
+                    {selected.instructions_en?.map((step, i) => (
+                      <li key={i}>{step}</li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+              {Boolean(selected.tips_en?.length) && (
+                <div className="instructions">
+                  <h3>TECHNIQUE NOTES</h3>
+                  <ul>
+                    {selected.tips_en?.map((tip, i) => (
+                      <li key={i}>{tip}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <button
+                type="button"
+                className="modal-save"
+                onClick={() => {
+                  setAddExercise(selected.id);
+                  setSelected(null);
+                  setPage("routines");
+                }}
+              >
+                ＋ Add to routine
+              </button>
+              <button
+                type="button"
+                className="modal-save"
+                onClick={() => toggleFavorite(selected.id)}
+              >
+                {favorites.includes(selected.id)
+                  ? "★ Saved to favorites"
+                  : "☆ Save exercise"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
