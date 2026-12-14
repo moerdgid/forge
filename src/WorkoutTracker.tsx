@@ -1,3 +1,4 @@
+import { progressionFor, weeklyStreak } from "./trainingInsights";
 import { useEffect, useMemo, useState } from "react";
 import type { Exercise } from "./types/exercise";
 import "./WorkoutTracker.css";
@@ -104,6 +105,8 @@ export function WorkoutTracker({ exercises, mode }: { exercises: Exercise[]; mod
   const [chartPickerOpen, setChartPickerOpen] = useState(false);
   const [completedSummary, setCompletedSummary] = useState<Session | null>(null);
   const [showSavedHistory, setShowSavedHistory] = useState(false);
+  const streak = weeklyStreak(history);
+  const completionStreak = weeklyStreak(history);
   const lookup = useMemo(() => new Map(exercises.map((exercise) => [exercise.id, exercise])), [exercises]);
 
   useEffect(() => {
@@ -294,20 +297,26 @@ export function WorkoutTracker({ exercises, mode }: { exercises: Exercise[]; mod
           </article>;
         })}</div>
       </>}
-    </div> : completedSummary ? <div className="forge-tracker-panel forge-complete-summary" role="status">
+    </div> : completedSummary ? <div className="forge-celebration-backdrop" role="presentation">
+      <div className="forge-tracker-panel forge-complete-summary forge-celebration-modal" role="dialog" aria-modal="true" aria-labelledby="forge-complete-title">
+      <div className="forge-confetti" aria-hidden="true">{Array.from({ length: 28 }, (_, index) => <i key={index} style={{ left: `${(index * 37) % 100}%`, animationDelay: `${(index % 9) * -0.23}s`, backgroundColor: ["#c47e68", "#91a78d", "#e5c9a1", "#d5d2c9"][index % 4] }} />)}</div>
       <div className="eyebrow">SESSION SAVED</div>
-      <h2>Workout complete</h2>
+      <h2 id="forge-complete-title">Workout complete!</h2>
       <p>{completedSummary.routineName} is saved to your workout history.</p>
       <div className="forge-complete-stats">
         <div><strong>{completedSummary.exercises.length}</strong><span>Exercises</span></div>
         <div><strong>{completedSummary.exercises.reduce((sum, ex) => sum + ex.sets.length, 0)}</strong><span>Sets logged</span></div>
         <div><strong>{Math.max(1, Math.round((new Date(completedSummary.finishedAt || new Date().toISOString()).getTime() - new Date(completedSummary.startedAt).getTime()) / 60000))} min</strong><span>Elapsed</span></div>
       </div>
+      <div className="forge-celebration-streak">
+        <strong>{completionStreak.currentCount} / {completionStreak.target} workouts this week</strong>
+        <span>{completionStreak.streak} week streak · XP rewards coming soon</span>
+      </div>
       <div className="forge-complete-actions">
         <button className="forge-primary" onClick={() => { setOpenHistoryId(completedSummary.id); setCompletedSummary(null); setShowSavedHistory(true); }}>View history</button>
         <button className="forge-secondary" onClick={() => setCompletedSummary(null)}>Done</button>
       </div>
-    </div> : !active ? <div className="forge-tracker-panel forge-tracker-start">
+    </div></div> : !active ? <div className="forge-tracker-panel forge-tracker-start">
       <div className="eyebrow">START A SESSION</div>
       <h2>Choose a routine</h2>
       <p>Your planned sets become an editable workout log. The original routine stays unchanged.</p>
@@ -321,6 +330,7 @@ export function WorkoutTracker({ exercises, mode }: { exercises: Exercise[]; mod
         <div><div className="eyebrow">ACTIVE SESSION</div><h2>{active.routineName}</h2><p>Started {new Date(active.startedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</p></div>
         <div className="forge-tracker-count"><strong>{completedSets} / {totalSets}</strong><span>sets complete</span></div>
       </div>
+      <p className="forge-tracker-note">This week: {streak.currentCount} / 3 workouts · {streak.streak}-week streak. Your workout counts toward the week it started.</p>
       <div className="forge-tracker-progress"><div style={{ width: `${totalSets ? completedSets / totalSets * 100 : 0}%` }} /></div>
       <div className="forge-tracker-list">
         {active.exercises.map((exercise, exerciseIndex) => {
@@ -332,6 +342,16 @@ export function WorkoutTracker({ exercises, mode }: { exercises: Exercise[]; mod
               <div><div className="eyebrow">EXERCISE {String(exerciseIndex + 1).padStart(2, "0")}</div><h3>{exercise.name}</h3><p>{exercise.sets.filter(set => set.completed).length} of {exercise.sets.length} sets logged</p></div>
               {images.length > 0 && <div className="forge-tracker-illustrations">{images.map((path, index) => <img key={path} src={`/${path.replace(/^\/+/, "")}`} alt={`${exercise.name} position ${index + 1}`} loading="lazy" />)}</div>}
             </div>
+            {(() => {
+              const advice = progressionFor(exercise.exerciseId, history, routines, new Date(active.startedAt));
+              return advice?.status === "increase" ? <div className={`forge-progression-tip ${advice.status}`}>
+                <strong>{advice.status === "increase" ? "Progression opportunity" : "Training guidance"}</strong>
+                <span>{advice.message}</span>
+                {advice.status === "increase" && <button type="button" onClick={() => {
+                  setActive(previous => previous ? { ...previous, exercises: previous.exercises.map((item, index) => index !== exerciseIndex ? item : { ...item, sets: item.sets.map(set => set.touched ? set : { ...set, weight: String(advice.suggested), completed: false, touched: false }) }) } : null);
+                }}>Use {advice.suggested} lb</button>}
+              </div> : null;
+            })()}
             <div className="forge-tracker-sets">
               {exercise.sets.map((set, index) => {
                 const previous = prior[index] ?? prior.at(-1);
@@ -345,6 +365,7 @@ export function WorkoutTracker({ exercises, mode }: { exercises: Exercise[]; mod
                     <label>SEC<input inputMode="numeric" type="number" min="0" max="59" value={set.seconds === "" ? "" : Number(set.seconds) % 60} placeholder={previous?.seconds ? String(Number(previous.seconds) % 60) : "Sec"} onChange={event => enterSet(exerciseIndex, set.id, { seconds: String(Math.floor(Number(set.seconds || 0) / 60) * 60 + Math.min(59, Math.max(0, Number(event.target.value) || 0))) })} /></label>
                     <label>LB<input inputMode="decimal" type="number" min="0" placeholder={previous?.weight || "Optional"} value={set.weight} onChange={event => enterSet(exerciseIndex, set.id, { weight: event.target.value })} /></label>
                   </> : <label>DISTANCE (MI)<input inputMode="decimal" type="number" min="0" step="any" value={set.miles} placeholder={previous?.miles || "Miles"} onChange={event => enterSet(exerciseIndex, set.id, { miles: event.target.value })} /></label>}
+                  {previous && <button type="button" className="forge-set-use-previous" title="Fill from previous workout" onClick={() => enterSet(exerciseIndex, set.id, exercise.type === "reps" ? { reps: previous.reps, weight: previous.weight } : exercise.type === "duration" ? { seconds: previous.seconds, weight: previous.weight } : { miles: previous.miles })}>↶</button>}
                   <span className="forge-set-status" aria-label={set.completed ? "Logged" : "Not logged"}>{set.completed ? "✓" : ""}</span>
                   <button className="forge-set-remove" title="Remove set" aria-label={`Remove set ${index + 1}`} onClick={() => removeSet(exerciseIndex, set.id)}>×</button>
                 </div>;

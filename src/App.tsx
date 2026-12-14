@@ -3,6 +3,7 @@ import type { Exercise, ExerciseDataset } from "./types/exercise";
 import "./App.css";
 import { RoutineBuilder } from "./RoutineBuilder";
 import { WorkoutTracker } from "./WorkoutTracker";
+import { ProgressDashboard } from "./ProgressDashboard";
 
 const GROUPS: Record<string, string[]> = {
   Chest: ["pectoralis"],
@@ -132,7 +133,7 @@ function App() {
   const [favorites, setFavorites] = useState<string[]>(readFavorites);
   const [selected, setSelected] = useState<Exercise | null>(null);
   const [visible, setVisible] = useState(24);
-  const [page, setPage] = useState<"library" | "routines" | "workout" | "history">("library");
+  const [page, setPage] = useState<"library" | "routines" | "workout" | "progress">("library");
   const [addExercise, setAddExercise] = useState<string | null>(null);
 
   useEffect(() => {
@@ -252,12 +253,9 @@ function App() {
         <button className={`nav-link ${page === "workout" ? "active" : ""}`} type="button" onClick={() => setPage("workout")}>
           <span>▷</span> Train
         </button>
-        <button className={`nav-link ${page === "history" ? "active" : ""}`} type="button" onClick={() => setPage("history")}>
-          <span>◷</span> Workout history
+        <button className={`nav-link ${page === "progress" ? "active" : ""}`} type="button" onClick={() => setPage("progress")}>
+          <span>▥</span> Progress
         </button>
-        <div className="nav-link muted">
-          <span>▥</span> Progress <em>SOON</em>
-        </div>
         <div className="sidebar-bottom">
           <div className="status-dot" /> LOCAL PROTOTYPE{" "}
           <p>Build strength. Track progress.</p>
@@ -463,8 +461,10 @@ function App() {
               </footer>
             </section>
           </>
-        ) : page === "workout" || page === "history" ? (
-          <WorkoutTracker exercises={exercises} mode={page} />
+        ) : page === "progress" ? (
+          <ProgressDashboard exercises={exercises} />
+        ) : page === "workout" ? (
+          <WorkoutTracker exercises={exercises} mode="workout" />
         ) : (
           <RoutineBuilder
             exercises={exercises}
