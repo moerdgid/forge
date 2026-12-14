@@ -61,7 +61,7 @@ export function RoutineBuilder({ exercises, addExerciseId, onAddHandled }: { exe
   const lookup = useMemo(() => new Map(exercises.map(e => [e.id, e])), [exercises]);
   const current = routines.find(r => r.id === editingId);
   const results = useMemo(() => exercises.filter(e => [e.name_en, ...(e.primary_muscles || []), ...(e.secondary_muscles || []), ...groupMuscles([...(e.primary_muscles || []), ...(e.secondary_muscles || [])])].join(' ').toLowerCase().includes(query.toLowerCase().trim())).slice(0, 35), [exercises, query]);
-  useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(routines)); }, [routines]);
+  useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(routines)); window.dispatchEvent(new Event("forge:routines-updated")); }, [routines]);
   useEffect(() => {
     if (!addExerciseId) return;
     if (!lookup.has(addExerciseId)) { onAddHandled(); return; }

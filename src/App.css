@@ -2185,3 +2185,15 @@ select {
 .routine-exercise select:focus-visible {
   outline: 1px solid #91a78d;
 }
+
+/* Forge: consistent left-aligned page headings */
+.library-hero h1, .library-hero p, .hero h1, .hero p,
+.routine-heading h1, .routine-heading p,
+.routine-title-input, .routine-focus-copy,
+.section-heading h2, .forge-tracker-heading h1,
+.forge-tracker-heading p, .routine-insights-head h2 {
+  text-align: left !important;
+  margin-left: 0;
+  margin-right: 0;
+  transform: none;
+}

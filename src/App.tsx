@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Exercise, ExerciseDataset } from "./types/exercise";
 import "./App.css";
 import { RoutineBuilder } from "./RoutineBuilder";
+import { WorkoutTracker } from "./WorkoutTracker";
 
 const GROUPS: Record<string, string[]> = {
   Chest: ["pectoralis"],
@@ -131,7 +132,7 @@ function App() {
   const [favorites, setFavorites] = useState<string[]>(readFavorites);
   const [selected, setSelected] = useState<Exercise | null>(null);
   const [visible, setVisible] = useState(24);
-  const [page, setPage] = useState<"library" | "routines">("library");
+  const [page, setPage] = useState<"library" | "routines" | "workout" | "history">("library");
   const [addExercise, setAddExercise] = useState<string | null>(null);
 
   useEffect(() => {
@@ -248,9 +249,12 @@ function App() {
         >
           <span>◫</span> My routines
         </button>
-        <div className="nav-link muted">
-          <span>◷</span> Workout history <em>SOON</em>
-        </div>
+        <button className={`nav-link ${page === "workout" ? "active" : ""}`} type="button" onClick={() => setPage("workout")}>
+          <span>▷</span> Train
+        </button>
+        <button className={`nav-link ${page === "history" ? "active" : ""}`} type="button" onClick={() => setPage("history")}>
+          <span>◷</span> Workout history
+        </button>
         <div className="nav-link muted">
           <span>▥</span> Progress <em>SOON</em>
         </div>
@@ -263,7 +267,7 @@ function App() {
         <header className="topbar">
           <span>
             FORGE <span className="slash">/</span>{" "}
-            {page === "library" ? "LIBRARY" : "ROUTINES"}
+            {page.toUpperCase()}
           </span>
           <span className="topbar-right">
             <span className="tiny-square" /> VERSION 0.1
@@ -449,7 +453,7 @@ function App() {
                 </>
               )}
               <footer className="page-footer">
-                FORGE / A MOERDYK.DEV PROJECT{" "}
+                FORGE / A FULCRUM PROJECT{" "}
                 <span>
                   EXERCISE DATA BY{" "}
                   <a href="https://repdb.co" target="_blank" rel="noreferrer">
@@ -459,6 +463,8 @@ function App() {
               </footer>
             </section>
           </>
+        ) : page === "workout" || page === "history" ? (
+          <WorkoutTracker exercises={exercises} mode={page} />
         ) : (
           <RoutineBuilder
             exercises={exercises}
