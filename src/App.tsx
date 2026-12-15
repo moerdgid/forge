@@ -122,6 +122,25 @@ function MuscleVisual({ muscle }: { muscle: string }) {
 }
 
 function App() {
+const [auth, setAuth] = useState<
+  "loading" | "signed-in" | "signed-out"
+>("loading");
+
+useEffect(() => {
+  fetch("/api/auth/me", { credentials: "same-origin" })
+    .then(async (response) => {
+      if (!response.ok) {
+        setAuth("signed-out");
+        return;
+      }
+
+      const data = await response.json();
+
+      setAuth(data?.user?.id ? "signed-in" : "signed-out");
+    })
+    .catch(() => setAuth("signed-out"));
+}, []);
+
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -228,6 +247,17 @@ function App() {
     setCategory("All types");
     setFavoritesOnly(false);
   };
+
+  if (auth !== "signed-in") return (
+    <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24 }}>
+      <section style={{ maxWidth: 420, textAlign: "center" }}>
+        <img src="/forge-logo.svg" alt="Forge" style={{ maxWidth: 180 }} />
+        <h1>Forge</h1>
+        <p>{auth === "loading" ? "Checking your account…" : "Sign in with your Nexus account to continue."}</p>
+        {auth === "signed-out" && <a href="https://nexus.moerdyk.dev/api/forge/authorize" style={{ display: "inline-block", padding: "12px 20px", background: "#91A78D", color: "#242722", borderRadius: 8 }}>Continue with Nexus</a>}
+      </section>
+    </main>
+  );
 
   return (
     <div className="app-shell">
