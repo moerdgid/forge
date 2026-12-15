@@ -34,7 +34,7 @@ function defaultTracking(ex?: Exercise): 'reps' | 'duration' | 'distance' {
   const name = ex.name_en.toLowerCase();
   if (/\b(walk|walking|run|running|jog|jogging|hike|hiking|treadmill)\b/.test(name)) return 'distance';
   if (/plank|wall sit|dead hang|static hold|isometric hold|hollow hold|l-sit|\bhold\b/.test(name)) return 'duration';
-  if (ex.force_type === 'static' && !/stretch/.test(ex.category)) return 'duration';
+if (ex.force_type === 'static' && !/stretch/.test(ex.category ?? '')) return 'duration';
   return 'reps';
 }
 const makeRoutineExercise = (exerciseId: string, ex?: Exercise): RoutineExercise => ({

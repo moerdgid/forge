@@ -215,22 +215,11 @@ export function WorkoutTracker({ exercises, mode }: { exercises: Exercise[]; mod
     setActive(session);
   }
 
-  function updateSet(exerciseIndex: number, setId: string, patch: Partial<LoggedSet>) {
-    setActive((previous) => previous ? {
-      ...previous,
-      exercises: previous.exercises.map((exercise, index) => index === exerciseIndex ? {
-        ...exercise,
-        sets: exercise.sets.map((set) => set.id === setId ? { ...set, ...patch } : set),
-      } : exercise),
-    } : null);
-  }
-
   function addSet(exerciseIndex: number) {
     setActive((previous) => previous ? {
       ...previous,
       exercises: previous.exercises.map((exercise, index) => {
         if (index !== exerciseIndex) return exercise;
-        const last = exercise.sets.at(-1);
         return { ...exercise, sets: [...exercise.sets, {
           id: uid(), completed: false, reps: "",
           weight: "", seconds: "", miles: "", touched: false,

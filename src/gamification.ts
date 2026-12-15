@@ -54,7 +54,6 @@ export function gameStats(sessions: GameSession[]) {
   const xp = rewards.reduce((sum, reward) => sum + reward.xp, 0);
   const level = Math.floor(xp / 500) + 1;
   const progress = xp % 500;
-  const activeSessions = rewards.filter((reward) => reward.base > 0).length;
   const qualifiedWeeks = new Map<string, number>();
   for (const session of sessions) {
     if (!session.exercises.some((exercise) => exercise.sets.some((set) => set.completed))) continue;
