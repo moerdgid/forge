@@ -29,6 +29,6 @@
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0",
     "vite": "^8.4.3",
-    "@cloudflare/workers-types": "^4.20261201.0"
+    "@cloudflare/workers-types": "latest"
   }
 }
