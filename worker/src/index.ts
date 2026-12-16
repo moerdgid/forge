@@ -62,6 +62,26 @@ export default {
       if (token) await env.DB.prepare('UPDATE forge_sessions SET revoked_at=unixepoch() WHERE token_hash=?').bind(await sha256(token)).run();
       const response = json({ ok: true }); response.headers.set('Set-Cookie', sessionCookie('', 0, secure)); return response;
     }
+    // Per-account snapshot of Forge's client-side training state.
+    if (url.pathname === '/api/sync' && (request.method === 'GET' || request.method === 'PUT')) {
+      const user = await getUser(request, env);
+      if (!user) return json({ error: 'Unauthorized' }, 401);
+      if (request.method === 'GET') {
+        const row = await env.DB.prepare('SELECT payload, updated_at FROM forge_sync WHERE user_id=?').bind(user.id).first<{ payload: string; updated_at: number }>();
+        return json({ snapshot: row ? JSON.parse(row.payload) : null, updatedAt: row?.updated_at ?? null });
+      }
+      if (Number(request.headers.get('Content-Length') || 0) > 2000000) return json({ error: 'Data too large' }, 413);
+      let body: unknown;
+      try { body = await request.json(); } catch { return json({ error: 'Invalid JSON' }, 400); }
+      if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'Invalid snapshot' }, 400);
+      const snapshot = body as Record<string, unknown>;
+      const allowed = ['forge:favorites', 'forge:routines:v1', 'forge:active-workout:v1', 'forge:workout-history:v1'];
+      if (Object.keys(snapshot).some(k => !allowed.includes(k)) || allowed.some(k => snapshot[k] !== null && typeof snapshot[k] !== 'string' && snapshot[k] !== undefined)) return json({ error: 'Invalid snapshot' }, 400);
+      const payload = JSON.stringify(Object.fromEntries(allowed.map(k => [k, snapshot[k] ?? null])));
+      if (payload.length > 2000000) return json({ error: 'Data too large' }, 413);
+      await env.DB.prepare('INSERT INTO forge_sync(user_id,payload,updated_at) VALUES(?,?,unixepoch()) ON CONFLICT(user_id) DO UPDATE SET payload=excluded.payload,updated_at=excluded.updated_at').bind(user.id, payload).run();
+      return json({ ok: true });
+    }
     if (url.pathname.startsWith('/api/')) return json({ error: 'Not found' }, 404);
     return env.ASSETS.fetch(request);
   }

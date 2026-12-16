@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Exercise, ExerciseDataset } from "./types/exercise";
 import "./App.css";
+import { capture, hasSavedData, readRemote, restore, writeRemote, SYNC_KEYS } from "./forgeSync";
 import { RoutineBuilder } from "./RoutineBuilder";
 import { WorkoutTracker } from "./WorkoutTracker";
 import { ProgressDashboard } from "./ProgressDashboard";
@@ -125,6 +126,70 @@ function App() {
 const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loading");
   const [account, setAccount] = useState<{ id: string; name: string; email: string } | null>(null);
   const [setupAvailable, setSetupAvailable] = useState(false);
+  const [syncError, setSyncError] = useState("");
+  const [syncReady, setSyncReady] = useState(false);
+  const [syncGeneration, setSyncGeneration] = useState(0);
+  const [syncStatus, setSyncStatus] = useState("Loading…");
+  // Load remote data before mounting any workout components.
+  async function hydrateAccount() {
+    setSyncReady(false);
+    setSyncStatus("Loading…");
+    const remote = await readRemote();
+    const local = capture();
+    if (remote && hasSavedData(remote)) {
+      restore(remote);
+    } else if (hasSavedData(local)) {
+      // First-use migration: don't replace real local data with an empty cloud snapshot.
+      await writeRemote(local);
+    } else if (remote) {
+      restore(remote);
+    } else {
+      // No data anywhere: wait for the first real change before creating a cloud record.
+      for (const key of SYNC_KEYS) localStorage.removeItem(key);
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem("forge:favorites") || "[]");
+      setFavorites(Array.isArray(saved) ? saved : []);
+    } catch { setFavorites([]); }
+    setSyncGeneration(g => g + 1);
+    setSyncReady(true);
+    setSyncStatus("Synced");
+    setSyncError("");
+  }
+  useEffect(() => {
+    if (auth !== "signed-in" || !syncReady) return;
+    let lastSaved = JSON.stringify(capture());
+    let busy = false;
+    let stopped = false;
+    const save = async () => {
+      if (busy || stopped) return;
+      const current = capture();
+      const serialized = JSON.stringify(current);
+      if (serialized === lastSaved) return;
+      // Do not overwrite cloud data with an entirely empty browser snapshot.
+      if (!hasSavedData(current)) {
+        setSyncError("Local data is empty. Cloud data was not overwritten.");
+        return;
+      }
+      busy = true;
+      setSyncStatus("Saving…");
+      try {
+        await writeRemote(current);
+        lastSaved = serialized;
+        if (!stopped) { setSyncStatus("Synced"); setSyncError(""); }
+      } catch {
+        if (!stopped) { setSyncStatus("Not synced"); setSyncError("Changes are only saved in this browser. Check your connection."); }
+      } finally { busy = false; }
+    };
+    const timer = window.setInterval(() => { void save(); }, 1500);
+    const onVisibility = () => { if (document.visibilityState === "hidden") void save(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [auth, syncReady, syncGeneration]);
   const [authError, setAuthError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [email, setEmail] = useState("");
@@ -138,6 +203,7 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
         const data = await response.json();
         if (!data.user?.id) throw new Error("Invalid session");
         setAccount(data.user);
+        await hydrateAccount();
         setAuth("signed-in");
       })
       .catch(() => {
@@ -158,6 +224,7 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
       const data = await response.json();
       if (!response.ok || !data.user?.id) throw new Error(data.error || "Unable to sign in");
       setAccount(data.user);
+      await hydrateAccount();
       setPassword("");
       setSetupKey("");
       setAuth("signed-in");
@@ -165,7 +232,12 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
     finally { setAuthBusy(false); }
   }
   async function signOut() {
+    // Save pending edits before revoking the session.
+    try { if (hasSavedData(capture())) await writeRemote(capture()); }
+    catch { setSyncError("Could not sync changes. Please retry signing out when online."); return; }
     await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+    for (const key of SYNC_KEYS) localStorage.removeItem(key);
+    setSyncReady(false);
     setAccount(null);
     setAuth("signed-out");
   }
@@ -209,8 +281,10 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("forge:favorites", JSON.stringify(favorites));
-  }, [favorites]);
+    if (auth === "signed-in" && syncReady) {
+      localStorage.setItem("forge:favorites", JSON.stringify(favorites));
+    }
+  }, [favorites, auth, syncReady]);
   useEffect(() => {
     setVisible(24);
   }, [search, group, difficulty, category, favoritesOnly]);
@@ -277,7 +351,7 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
     setFavoritesOnly(false);
   };
 
-  if (auth !== "signed-in") return (
+  if (auth !== "signed-in" || !syncReady) return (
     <main className="forge-auth">
       <div className="forge-auth__grid" aria-hidden="true" />
       <div className="forge-auth__panel">
@@ -285,7 +359,7 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
         <div className="forge-auth__eyebrow">YOUR TRAINING WORKSPACE</div>
         <h1>Built to get<br /><span>stronger.</span></h1>
         <p>Log your sessions. Build consistency. See your progress.</p>
-        {auth === "loading" ? <p>Checking your session…</p> : (
+        {auth === "loading" || (auth === "signed-in" && !syncReady) ? <p>Loading your training data…</p> : (
           <form className="forge-auth__form" onSubmit={submitAuth}>
             <h2>{setupAvailable ? "Create your Forge account" : "Sign in to Forge"}</h2>
             {setupAvailable && <label>Name<input autoComplete="name" value={name} onChange={e => setName(e.target.value)} required maxLength={100} /></label>}
@@ -328,8 +402,9 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
         <button className={`nav-link ${page === "progress" ? "active" : ""}`} type="button" onClick={() => setPage("progress")}>
           <span>▥</span> Progress
         </button>
+        {syncError && <p role="alert" style={{ color: "#C47E68", padding: "0 12px" }}>{syncError}</p>}
         <div className="sidebar-bottom">
-          <div className="status-dot" /> LOCAL PROTOTYPE{" "}
+          <div className="status-dot" /> FORGE / {syncStatus.toUpperCase()}{" "}
           <p>Build strength. Track progress.</p>
         </div>
       </aside>
