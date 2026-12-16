@@ -122,24 +122,53 @@ function MuscleVisual({ muscle }: { muscle: string }) {
 }
 
 function App() {
-const [auth, setAuth] = useState<
-  "loading" | "signed-in" | "signed-out"
->("loading");
-
-useEffect(() => {
-  fetch("/api/auth/me", { credentials: "same-origin" })
-    .then(async (response) => {
-      if (!response.ok) {
+const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loading");
+  const [account, setAccount] = useState<{ id: string; name: string; email: string } | null>(null);
+  const [setupAvailable, setSetupAvailable] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [setupKey, setSetupKey] = useState("");
+  useEffect(() => {
+    fetch("/api/auth/me", { credentials: "same-origin" })
+      .then(async response => {
+        if (!response.ok) throw new Error("Not signed in");
+        const data = await response.json();
+        if (!data.user?.id) throw new Error("Invalid session");
+        setAccount(data.user);
+        setAuth("signed-in");
+      })
+      .catch(() => {
         setAuth("signed-out");
-        return;
-      }
-
+        fetch("/api/auth/setup-status").then(r => r.json()).then(data => setSetupAvailable(data.setupAvailable === true)).catch(() => {});
+      });
+  }, []);
+  async function submitAuth(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAuthBusy(true);
+    setAuthError("");
+    try {
+      const response = await fetch(`/api/auth/${setupAvailable ? "register" : "login"}`, {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, password, setupKey }),
+      });
       const data = await response.json();
-
-      setAuth(data?.user?.id ? "signed-in" : "signed-out");
-    })
-    .catch(() => setAuth("signed-out"));
-}, []);
+      if (!response.ok || !data.user?.id) throw new Error(data.error || "Unable to sign in");
+      setAccount(data.user);
+      setPassword("");
+      setSetupKey("");
+      setAuth("signed-in");
+    } catch (error) { setAuthError(error instanceof Error ? error.message : "Unable to sign in"); }
+    finally { setAuthBusy(false); }
+  }
+  async function signOut() {
+    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+    setAccount(null);
+    setAuth("signed-out");
+  }
 
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [loading, setLoading] = useState(true);
@@ -249,13 +278,26 @@ useEffect(() => {
   };
 
   if (auth !== "signed-in") return (
-    <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24 }}>
-      <section style={{ maxWidth: 420, textAlign: "center" }}>
-        <img src="/forge-logo.svg" alt="Forge" style={{ maxWidth: 180 }} />
-        <h1>Forge</h1>
-        <p>{auth === "loading" ? "Checking your account…" : "Sign in with your Nexus account to continue."}</p>
-        {auth === "signed-out" && <a href="https://nexus.moerdyk.dev/api/forge/authorize" style={{ display: "inline-block", padding: "12px 20px", background: "#91A78D", color: "#242722", borderRadius: 8 }}>Continue with Nexus</a>}
-      </section>
+    <main className="forge-auth">
+      <div className="forge-auth__grid" aria-hidden="true" />
+      <div className="forge-auth__panel">
+        <div className="forge-auth__top"><img src="/forge-logo.svg" alt="Forge" /><span>FULCRUM / TRAINING</span></div>
+        <div className="forge-auth__eyebrow">YOUR TRAINING WORKSPACE</div>
+        <h1>Built to get<br /><span>stronger.</span></h1>
+        <p>Log your sessions. Build consistency. See your progress.</p>
+        {auth === "loading" ? <p>Checking your session…</p> : (
+          <form className="forge-auth__form" onSubmit={submitAuth}>
+            <h2>{setupAvailable ? "Create your Forge account" : "Sign in to Forge"}</h2>
+            {setupAvailable && <label>Name<input autoComplete="name" value={name} onChange={e => setName(e.target.value)} required maxLength={100} /></label>}
+            <label>Email<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
+            <label>Password<input type="password" autoComplete={setupAvailable ? "new-password" : "current-password"} minLength={setupAvailable ? 8 : undefined} value={password} onChange={e => setPassword(e.target.value)} required /></label>
+            {setupAvailable && <><label>Setup key<input type="password" autoComplete="off" value={setupKey} onChange={e => setSetupKey(e.target.value)} required /></label><small>Use at least 8 characters. Registration closes after the first account.</small></>}
+            {authError && <div className="forge-auth__error" role="alert">{authError}</div>}
+            <button type="submit" disabled={authBusy}>{authBusy ? "Please wait…" : setupAvailable ? "Create account" : "Sign in"}<span>↗</span></button>
+          </form>
+        )}
+        <div className="forge-auth__foot">FORGE / A FULCRUM PROJECT</div>
+      </div>
     </main>
   );
 
@@ -298,7 +340,7 @@ useEffect(() => {
             {page.toUpperCase()}
           </span>
           <span className="topbar-right">
-            <span className="tiny-square" /> VERSION 0.1
+            <span className="tiny-square" /> {account?.name || "FORGE"} <button type="button" className="forge-signout" onClick={signOut}>Sign out</button>
           </span>
         </header>
         {page === "library" ? (

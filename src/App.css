@@ -2197,3 +2197,26 @@ select {
   margin-right: 0;
   transform: none;
 }
+
+/* Standalone Forge account screen */
+.forge-auth { min-height: 100vh; background: #242722; color: #ede9dc; position: relative; display: flex; align-items: center; justify-content: center; padding: 28px; box-sizing: border-box; }
+.forge-auth__grid { position: absolute; inset: 0; pointer-events: none; opacity: .18; background-image: linear-gradient(#4c544a 1px, transparent 1px), linear-gradient(90deg, #4c544a 1px, transparent 1px); background-size: 76px 76px; mask-image: linear-gradient(90deg, transparent, black 35%, transparent); }
+.forge-auth__panel { position: relative; width: min(100%, 480px); padding: 38px 0; }
+.forge-auth__top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 60px; }
+.forge-auth__top img { width: 150px; max-height: 42px; object-fit: contain; object-position: left; }
+.forge-auth__top span, .forge-auth__eyebrow, .forge-auth__foot { font: 11px/1.5 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #91a78d; }
+.forge-auth h1 { font-size: clamp(42px, 7vw, 64px); line-height: 1.04; letter-spacing: -2px; margin: 14px 0 18px; text-align: left; font-style: normal; color: #ede9dc; }
+.forge-auth h1 span { color: #91a78d; }
+.forge-auth__panel > p { color: #c0c4b9; line-height: 1.6; margin: 0 0 34px; }
+.forge-auth__form { background: #2b302a; border: 1px solid #4c544a; border-top: 3px solid #c47e68; padding: 27px; display: grid; gap: 16px; border-radius: 4px; }
+.forge-auth__form h2 { font-size: 19px; font-style: normal; text-align: left; margin: 0 0 6px; color: #ede9dc; }
+.forge-auth__form label { display: grid; gap: 8px; color: #d5d2c9; font-size: 12px; letter-spacing: .5px; }
+.forge-auth__form input { width: 100%; box-sizing: border-box; border: 1px solid #596253; border-radius: 4px; background: #222722; color: #ede9dc; padding: 12px 13px; font: inherit; font-size: 15px; }
+.forge-auth__form input:focus { outline: 2px solid #91a78d; outline-offset: 1px; }
+.forge-auth__form small { color: #b9bcaf; line-height: 1.5; }
+.forge-auth__form button { display: flex; justify-content: space-between; align-items: center; border: 0; border-radius: 4px; background: #91a78d; color: #242722; padding: 14px 16px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.forge-auth__form button:disabled { opacity: .6; cursor: wait; }
+.forge-auth__error { color: #f1b8a5; font-size: 13px; }
+.forge-auth__foot { margin-top: 35px; color: #8c9487; }
+.forge-signout { background: transparent; border: 1px solid #596253; color: #d5d2c9; border-radius: 4px; cursor: pointer; padding: 5px 9px; margin-left: 10px; font-size: 11px; }
+@media(max-width: 550px) { .forge-auth__top { padding-bottom: 45px; } .forge-auth__top span { font-size: 9px; } .forge-auth__form { padding: 20px; } }
