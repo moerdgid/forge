@@ -6,7 +6,7 @@ const bytesFromHex = (value: string) => new Uint8Array(value.match(/.{2}/g)!.map
 const sha256 = async (value: string) => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))));
 async function derive(password: string, salt: string) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
-  return hex(new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: bytesFromHex(salt), iterations: 210000, hash: 'SHA-256' }, key, 256)));
+  return hex(new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: bytesFromHex(salt), iterations: 100000, hash: 'SHA-256' }, key, 256)));
 }
 const sessionCookie = (token: string, age: number, secure: boolean) => `forge_session=${token}; Path=/; HttpOnly; SameSite=Lax; ${secure ? 'Secure; ' : ''}Max-Age=${age}`;
 async function getUser(request: Request, env: Env) {
