@@ -5,6 +5,7 @@ import { capture, hasSavedData, readRemote, restore, writeRemote, SYNC_KEYS } fr
 import { RoutineBuilder } from "./RoutineBuilder";
 import { WorkoutTracker } from "./WorkoutTracker";
 import { ProgressDashboard } from "./ProgressDashboard";
+import { gameStats } from "./gamification";
 
 const GROUPS: Record<string, string[]> = {
   Chest: ["pectoralis"],
@@ -259,6 +260,28 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
     window.scrollTo({ top: 0, behavior: "instant" });
   };
   const [addExercise, setAddExercise] = useState<string | null>(null);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [game, setGame] = useState({ level: 1, xp: 0 });
+  useEffect(() => {
+    if (!syncReady) return;
+    const updateGame = () => {
+      try {
+        const history = JSON.parse(localStorage.getItem("forge:workout-history:v1") || "[]");
+        const stats = gameStats(Array.isArray(history) ? history : []);
+        setGame({ level: stats.level, xp: stats.xp });
+      } catch { setGame({ level: 1, xp: 0 }); }
+    };
+    updateGame();
+    window.addEventListener("focus", updateGame);
+    window.addEventListener("storage", updateGame);
+    // Workout history is saved locally by the tracker and synced separately.
+    const poll = window.setInterval(updateGame, 2500);
+    return () => {
+      window.removeEventListener("focus", updateGame);
+      window.removeEventListener("storage", updateGame);
+      window.clearInterval(poll);
+    };
+  }, [syncReady]);
 
   useEffect(() => {
     let active = true;
@@ -413,14 +436,20 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
         </div>
       </aside>
       <main className="main-content">
-        <header className="topbar">
-          <span>
-            FORGE <span className="slash">/</span>{" "}
-            {page.toUpperCase()}
-          </span>
-          <span className="topbar-right">
-            <span className="tiny-square" /> {account?.name || "FORGE"} <button type="button" className="forge-signout" onClick={signOut}>Sign out</button>
-          </span>
+        <header className="topbar forge-account-header">
+          <span className="forge-header-brand">FORGE</span>
+          <div className="forge-header-account">
+            <div className="forge-account-details">
+              <strong>{account?.name || "Forge"}</strong>
+              <span>LEVEL {game.level} <span aria-hidden="true">·</span> {game.xp.toLocaleString()} XP</span>
+            </div>
+            <div className="forge-account-menu">
+              <button type="button" className="forge-account-menu-toggle" aria-label="Account options" aria-expanded={accountMenuOpen} onClick={() => setAccountMenuOpen(open => !open)}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+              </button>
+              {accountMenuOpen && <div className="forge-account-dropdown"><button type="button" onClick={signOut}>Sign out</button></div>}
+            </div>
+          </div>
         </header>
         {page === "library" ? (
           <>
@@ -592,7 +621,7 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
           <>
             <section className="forge-home-action" aria-label="Quick workout">
               <div><span className="forge-home-kicker">READY WHEN YOU ARE</span><h2>Time to train?</h2><p>Pick up where you left off or start a session.</p></div>
-              <button type="button" onClick={() => navigate("workout")}>Start workout <span aria-hidden="true">↗</span></button>
+              <button type="button" onClick={() => navigate("workout")}>Start workout <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
             </section>
             <ProgressDashboard exercises={exercises} />
           </>

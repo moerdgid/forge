@@ -2260,3 +2260,29 @@ select {
 /* Keep quick-start content aligned with the rest of the dashboard. */
 .forge-home-action, .forge-home-action > div { text-align:left; }
 .forge-home-action > div { margin:0; }
+
+/* Compact account header and iPhone-safe app shell. */
+.forge-account-header { display:flex; justify-content:space-between; align-items:center; }
+.forge-header-account { display:flex; align-items:center; gap:12px; min-width:0; }
+.forge-account-details { display:flex; flex-direction:column; align-items:flex-end; gap:4px; min-width:0; }
+.forge-account-details strong { font-size:13px; color:#f0ede3; font-weight:650; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:210px; }
+.forge-account-details > span { font-size:10px; color:#a9c4a0; letter-spacing:1px; font-weight:650; white-space:nowrap; }
+.forge-account-menu { position:relative; }
+.forge-account-menu-toggle { display:grid; place-items:center; width:36px; height:36px; padding:0; background:transparent; color:#d5d2c9; border:1px solid #526052; border-radius:8px; cursor:pointer; }
+.forge-account-dropdown { position:absolute; right:0; top:calc(100% + 8px); z-index:200; min-width:125px; padding:5px; background:#29312a; border:1px solid #526052; border-radius:8px; box-shadow:0 10px 25px #0008; }
+.forge-account-dropdown button { display:block; width:100%; padding:11px 12px; text-align:left; border:0; border-radius:5px; background:transparent; color:#f0ede3; cursor:pointer; }
+.forge-account-dropdown button:hover { background:#3b493c; }
+.forge-home-action button { display:flex; align-items:center; justify-content:center; gap:10px; }
+.forge-home-action button svg { flex:none; }
+@media (max-width:760px) {
+  .topbar.forge-account-header { box-sizing:border-box; height:auto; min-height:60px; padding:12px 16px; gap:12px; }
+  .forge-header-brand { font-size:12px; letter-spacing:2px; }
+  .forge-account-details strong { max-width:180px; font-size:13px; }
+  .forge-account-details > span { font-size:10px; }
+  .main-content { padding-bottom:calc(124px + env(safe-area-inset-bottom, 0px)); }
+  .forge-mobile-nav { padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .forge-home-action { margin-top:20px; }
+}
+@media (max-width:390px) {
+  .forge-account-details strong { max-width:140px; }
+}
