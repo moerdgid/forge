@@ -620,14 +620,23 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
           </>
         ) : page === "progress" ? (
           <>
-            <section className="forge-home-action" aria-label="Quick workout">
-              <div className="forge-home-copy"><div className="forge-hero-topline"><span className="forge-home-kicker">YOUR TRAINING</span></div><h2>Your next<br/><em>session.</em></h2><p>Pick a routine and get started.</p><div className="forge-hero-rule" aria-hidden="true"><span/><span/><span/><span/><span/><span/><span/><span/><span/><span/><span/><span/></div><div className="forge-home-micro"><span className="forge-live-dot"/> LEVEL {game.level} <span className="forge-home-separator">/</span> {game.xp.toLocaleString()} TOTAL XP</div></div>
-              <button type="button" onClick={() => navigate("workout")}>Start workout <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
-            </section>
+            {!sessionStorage.getItem("forge:hide-home-hero") && <section className="forge-home-action" aria-label="Quick workout">
+              <div className="forge-home-copy">
+                <div className="forge-hero-topline"><span className="forge-home-kicker">TRAINING / READY</span><span className="forge-hero-status"><span className="forge-live-dot"/> ONLINE</span></div>
+                <h2>Make your<br/><em>next move.</em></h2>
+                <p>Pick up where you left off. The next session is yours.</p>
+                <div className="forge-hero-meter">
+                  <span>LVL {game.level}</span>
+                  <div className="forge-hero-meter-track"><span style={{ width: `${(game.xp % 500) / 5}%` }} /></div>
+                  <span>{game.xp.toLocaleString()} XP</span>
+                </div>
+              </div>
+              <button type="button" onClick={() => { sessionStorage.removeItem("forge:hide-home-hero"); navigate("workout"); }}>Begin session <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+            </section>}
             <ProgressDashboard exercises={exercises} />
           </>
         ) : page === "workout" ? (
-          <WorkoutTracker exercises={exercises} mode="workout" />
+          <WorkoutTracker exercises={exercises} mode="workout" onDone={() => { sessionStorage.setItem("forge:hide-home-hero", "1"); navigate("progress"); }} />
         ) : (
           <RoutineBuilder
             exercises={exercises}

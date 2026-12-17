@@ -120,16 +120,19 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
         <div className="forge-weekly-track"><div style={{ width: `${Math.min(100, streak.currentCount / streak.target * 100)}%` }} /></div>
         <p className="forge-progress-muted"></p>
       </div>
+
+      <MuscleMastery history={history} exercises={exercises} />
       <div className="forge-progress-stats">
         <div><small>WORKOUTS</small><strong>{uniqueWorkouts}</strong></div>
         <div><small>SETS LOGGED</small><strong>{totalSets}</strong></div>
         <div><small>EXERCISES TRACKED</small><strong>{names.length}</strong></div>
       </div>
-      <div className="forge-insight-grid">
+      <details className="forge-progress-more"><summary>More training insights</summary><div className="forge-insight-grid">
         <div className="forge-insight-card terracotta"><small>FAVORITE ROUTINE</small><strong>{favorite?.[0]||"Not yet"}</strong><span>{favorite?`${favorite[1]} sessions logged`:"Complete a workout to discover it"}</span></div>
         <div className="forge-insight-card slate"><small>FAVORITE EXERCISE</small><strong>{favoriteExercise?.[0]||"Not yet"}</strong><span>{favoriteExercise?`${favoriteExercise[1]} workout appearances`:"No exercise history yet"}</span></div>
         <div className="forge-insight-card sage"><small>YOUR TRAINING HOUR</small><strong>{completedSessions.length?new Date(2026,0,1,busiestHour).toLocaleTimeString([], {hour:"numeric"}):"—"}</strong><span>{completedSessions.length?`${["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][busiestDay]} is your most active day`:"Waiting for your first session"}</span></div>
       </div>
+      </details>
       <section className="forge-progress-panel forge-challenges">
         <div className="forge-progress-panel-head"><div><div className="eyebrow">WEEKLY OBJECTIVES</div><h2>Challenges</h2><p>Progress resets each Sunday. Rewards are automatic.</p></div><strong>{challenges.filter(c => c.current >= c.target).length} / {challenges.length}</strong></div>
         <div className="forge-challenge-list">{challenges.map(challenge => <div className="forge-challenge" key={challenge.id}>
@@ -142,7 +145,7 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
         <section className="forge-progress-panel forge-game-panel"><div className="forge-progress-panel-head"><div><div className="eyebrow">YOUR TRAINING LEVEL</div><h2>Level {game.level} <span className="forge-rank-title">{levelTitle(game.level)}</span></h2><p>{game.xp.toLocaleString()} lifetime XP</p></div><strong className="forge-level-accent">{unlocked.length} / {game.achievements.length}</strong></div><div className="forge-xp-track"><div style={{width:`${game.progress/game.nextLevelXp*100}%`}} /></div><small>{game.nextLevelXp-game.progress} XP to next level · Achievements unlocked</small><div className="forge-recent-achievements">{unlocked.slice(-3).reverse().map(a=><div key={a.id}><span>◆</span><strong>{a.title}</strong></div>)}</div><button type="button" className="forge-achievements-toggle" onClick={()=>setShowAchievements(!showAchievements)}>{showAchievements?"Hide achievements":"View all achievements"} →</button></section>
       </div>
       {showAchievements && <section className="forge-progress-panel forge-achievement-library"><div className="forge-progress-panel-head"><div><h2>Achievements</h2><p>{unlocked.length} of {game.achievements.length} unlocked · All milestones are calculated from saved workouts.</p></div></div><div className="forge-achievement-filters">{["All","Training","Consistency","Strength","Variety","Endurance","Hidden","Levels"].map(cat=><button key={cat} type="button" className={achievementCategory===cat?"selected":""} onClick={()=>setAchievementCategory(cat)}>{cat}</button>)}</div><div className="forge-achievements">{visibleAchievements.map(a=><div key={a.id} className={`forge-achievement ${a.unlocked?"unlocked":""}`}><span aria-hidden="true">{a.unlocked?"◆":"◇"}</span><div><strong>{a.title}</strong><small>{a.detail}</small></div></div>)}</div></section>}
-      <MuscleMastery history={history} exercises={exercises} />
+
       <div className="forge-dashboard-split">
         <section className="forge-progress-panel forge-muscle-panel"><h2>Muscle balance</h2><p>Completed primary-muscle set involvements, not a measure of muscle growth.</p>{muscleRanking.length?muscleRanking.map(([name,count])=><div className="forge-muscle-stat" key={name}><div><span>{name}</span><strong>{count} sets</strong></div><div className="forge-muscle-stat-track"><span style={{width:`${count/maxMuscle*100}%`}} /></div></div>):<p className="forge-progress-muted">Your muscle breakdown will appear after a workout.</p>}</section>
         <section className="forge-progress-panel forge-numbers-panel"><h2>By the numbers</h2><p>Lifetime totals from completed workout logs.</p><div><span>Training volume <small>Weight × reps</small></span><strong>{Math.round(volume).toLocaleString()} lb</strong></div><div><span>Cardio distance</span><strong>{Number(miles.toFixed(2))} mi</strong></div><div><span>Timed exercises</span><strong>{Math.round(timed/60)} min</strong></div><div><span>Average sets / workout</span><strong>{completedSessions.length?(totalSets/completedSessions.length).toFixed(1):"0"}</strong></div></section>
@@ -189,7 +192,7 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
           <p className="forge-progress-muted">Suggestions are optional. Increase only when technique, control, and recovery feel solid. The default suggestion is +5 lb; adjust to the equipment and your comfort.</p>
         </div>}
       </>}
-      <div className="forge-progress-panel forge-progress-history">
+      <details className="forge-progress-history-collapsible"><summary>Workout history <span>{history.length} sessions · View details</span></summary><div className="forge-progress-panel forge-progress-history">
         <h2>Workout history</h2><p>Review previous sessions and individual sets.</p>
         {history.length === 0 ? <p className="forge-progress-muted">Your completed workouts will appear here.</p> :
           [...history].sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()).map(session => {
@@ -202,6 +205,7 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
             </div>;
           })}
       </div>
+      </details>
       <footer className="page-footer">FORGE / A FULCRUM PROJECT</footer>
     </section>
   );
