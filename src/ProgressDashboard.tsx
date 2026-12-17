@@ -174,10 +174,10 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
             {series.slice(-12).map((item, index) => <div className="forge-progress-bar-item" key={`${item.date}-${index}`}><strong>{format(item.best, item.type)}</strong><div className="forge-progress-bar-track"><div style={{ height: `${Math.max(4, (item.best / max) * 100)}%` }} /></div><small>{new Date(item.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</small></div>)}
           </div>
         </div>
-        <div className="forge-progress-panel"><h2>Progression recommendations</h2><p>Suggestions require two consistent sessions within 14 days, with recent training and every set meeting your upper rep target.</p>
-          {suggestions.length ? <div className="forge-progress-suggestions">{suggestions.map(item => <div key={item.exerciseId}><div><strong>{item.name}</strong><small>{item.current} lb · consistent recent sessions</small></div><span>Consider {item.suggested} lb next time</span></div>)}</div> : <p className="forge-progress-muted">No weight increases suggested yet. Keep logging consistent sets and reps to establish a baseline.</p>}
-          <p className="forge-progress-muted">Suggestions are optional. Increase only when technique, control, and recovery feel solid. Machine and dumbbell increments vary by equipment.</p>
-        </div>
+        {suggestions.length > 0 && <div className="forge-progress-panel"><h2>Progression recommendations</h2><p>Suggestions require two consistent sessions within 14 days, with recent training and every set meeting your upper rep target.</p>
+          <div className="forge-progress-suggestions">{suggestions.map(item => <div key={item.exerciseId}><div><strong>{item.name}</strong><small>{item.current} lb · consistent recent sessions</small></div><span>Consider {item.suggested} lb next time</span></div>)}</div>
+          <p className="forge-progress-muted">Suggestions are optional. Increase only when technique, control, and recovery feel solid. The default suggestion is +5 lb; adjust to the equipment and your comfort.</p>
+        </div>}
       </>}
       <div className="forge-progress-panel forge-progress-history">
         <h2>Workout history</h2><p>Review previous sessions and individual sets.</p>

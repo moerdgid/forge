@@ -55,6 +55,6 @@ export function progressionFor(exerciseId: string, history: TrainingSession[], r
   if (!target) return { ...base, status: "hold" as const, message: "Set a target rep range in your routine to unlock progression suggestions." };
   const successful = [latest, previous].every(entry => entry.sets.length > 0 && entry.sets.every(set => Number(set.weight) === lastWeight && Number(set.reps) >= target));
   if (!successful) return { ...base, status: "hold" as const, message: "Keep your current weight until you consistently hit the upper rep target." };
-  const increment = /dumbbell|lateral raise|curl|fly|extension/i.test(latest.exercise.name) ? 2.5 : 5;
+  const increment = 5;
   return { ...base, status: "increase" as const, suggested: lastWeight + increment, message: `Two recent sessions met ${target}+ reps on every set. Consider ${lastWeight + increment} lb if form and recovery feel good.` };
 }

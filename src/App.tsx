@@ -253,7 +253,11 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
   const [favorites, setFavorites] = useState<string[]>(readFavorites);
   const [selected, setSelected] = useState<Exercise | null>(null);
   const [visible, setVisible] = useState(24);
-  const [page, setPage] = useState<"library" | "routines" | "workout" | "progress">("library");
+  const [page, setPage] = useState<"library" | "routines" | "workout" | "progress">("progress");
+  const navigate = (destination: "library" | "routines" | "workout" | "progress") => {
+    setPage(destination);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
   const [addExercise, setAddExercise] = useState<string | null>(null);
 
   useEffect(() => {
@@ -382,6 +386,9 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
           <img className="brand-logo" src="/forge-logo.svg" alt="Forge" />
         </div>
         <div className="sidebar-section">WORKSPACE</div>
+        <button className={`nav-link ${page === "progress" ? "active" : ""}`} type="button" onClick={() => setPage("progress")}>
+          <span>▥</span> Progress
+        </button>
         <button
           className={`nav-link ${page === "library" ? "active" : ""}`}
           type="button"
@@ -398,9 +405,6 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
         </button>
         <button className={`nav-link ${page === "workout" ? "active" : ""}`} type="button" onClick={() => setPage("workout")}>
           <span>▷</span> Train
-        </button>
-        <button className={`nav-link ${page === "progress" ? "active" : ""}`} type="button" onClick={() => setPage("progress")}>
-          <span>▥</span> Progress
         </button>
         {syncError && <p role="alert" style={{ color: "#C47E68", padding: "0 12px" }}>{syncError}</p>}
         <div className="sidebar-bottom">
@@ -420,30 +424,6 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
         </header>
         {page === "library" ? (
           <>
-            <section className="hero">
-              <div className="hero-copy">
-                <div className="eyebrow">EXERCISE LIBRARY</div>
-                <h1>Find your next exercise.</h1>
-                <p>
-                  Explore movements, see the muscles they train, and save the
-                  ones you use.
-                </p>
-              </div>
-              <div className="hero-meta" aria-label="Library statistics">
-                <div>
-                  <b>{exercises.length || "—"}</b>
-                  <span>Exercises</span>
-                </div>
-                <div>
-                  <b>{Object.keys(GROUPS).length}</b>
-                  <span>Muscle groups</span>
-                </div>
-                <div>
-                  <b>{favorites.length}</b>
-                  <span>Saved</span>
-                </div>
-              </div>
-            </section>
             <section className="library-section">
               <div className="section-heading">
                 <div>
@@ -609,7 +589,13 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
             </section>
           </>
         ) : page === "progress" ? (
-          <ProgressDashboard exercises={exercises} />
+          <>
+            <section className="forge-home-action" aria-label="Quick workout">
+              <div><span className="forge-home-kicker">READY WHEN YOU ARE</span><h2>Time to train?</h2><p>Pick up where you left off or start a session.</p></div>
+              <button type="button" onClick={() => navigate("workout")}>Start workout <span aria-hidden="true">↗</span></button>
+            </section>
+            <ProgressDashboard exercises={exercises} />
+          </>
         ) : page === "workout" ? (
           <WorkoutTracker exercises={exercises} mode="workout" />
         ) : (
@@ -620,6 +606,12 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
           />
         )}
       </main>
+      <nav className="forge-mobile-nav" aria-label="Main navigation">
+        <button type="button" aria-current={page === "progress" ? "page" : undefined} onClick={() => navigate("progress")}><span aria-hidden="true">▥</span><small>Home</small></button>
+        <button type="button" aria-current={page === "routines" ? "page" : undefined} onClick={() => navigate("routines")}><span aria-hidden="true">◫</span><small>Routines</small></button>
+        <button type="button" className="forge-mobile-train" aria-current={page === "workout" ? "page" : undefined} onClick={() => navigate("workout")}><span aria-hidden="true">▷</span><small>Train</small></button>
+        <button type="button" aria-current={page === "library" ? "page" : undefined} onClick={() => navigate("library")}><span aria-hidden="true">▦</span><small>Library</small></button>
+      </nav>
       {selected && (
         <div
           className="modal-backdrop"

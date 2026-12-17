@@ -181,3 +181,74 @@
 .forge-celebration-day>span { width:100%; min-height:30px; display:grid; place-items:center; border:1px solid #4c5b4e; border-radius:5px; background:#222b25; color:#788779; font-size:14px; }
 .forge-celebration-day>span.has-workout { background:#4a5d4c; border-color:#91a78d; color:#e8f1e5; }
 @media(max-width:420px){.forge-celebration-week{gap:3px}.forge-celebration-day small{font-size:9px}.forge-celebration-day>span{min-height:26px}}
+
+/* Compact workout reward, optimized for phones. */
+.forge-celebration-modal .forge-complete-stats--simple { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.forge-celebration-modal .forge-complete-section { border-top:1px solid #4a584d; padding-top:14px; }
+.forge-celebration-modal .forge-complete-section h3 small { font-size:11px; color:#aab8a6; font-weight:400; }
+.forge-celebration-modal .forge-muscle-coverage { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.forge-achievement-unlocked { display:flex; align-items:center; gap:14px; padding:15px; margin:14px 0; border:1px solid #c47e68; border-radius:9px; background:linear-gradient(110deg,#47392f,#303b32); }
+.forge-achievement-unlocked small { display:block; font-size:10px; letter-spacing:2px; color:#e8a77c; }
+.forge-achievement-unlocked strong { display:block; margin-top:4px; font-size:16px; color:#f0ede3; }
+.forge-achievement-icon { font-size:30px; color:#e8a77c; }
+.forge-confetti i { animation:forge-confetti-rain var(--duration,3s) linear both; }
+@keyframes forge-confetti-rain { 0% { opacity:0; transform:translate3d(0,-15px,0) rotate(0deg); } 8% {opacity:1} 80% {opacity:1} 100% {opacity:0; transform:translate3d(var(--drift), 105vh,0) rotate(var(--spin));} }
+@media(max-width:540px){.forge-celebration-modal .forge-muscle-coverage {grid-template-columns:1fr 1fr;} .forge-celebration-modal .forge-complete-stats--simple strong{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.forge-confetti i{animation:none!important;display:none}}
+
+/* Completion polish: confetti spans the viewport instead of being clipped by the modal. */
+.forge-celebration-modal .forge-confetti {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  z-index: 1100;
+  pointer-events: none;
+}
+.forge-celebration-modal .forge-confetti i {
+  position: absolute;
+  opacity: 0;
+  animation: forge-confetti-screen-fall var(--duration, 3s) linear both;
+}
+@keyframes forge-confetti-screen-fall {
+  0% { opacity: 0; transform: translate3d(0, -30vh, 0) rotate(0deg); }
+  8% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--drift), 110vh, 0) rotate(var(--spin)); }
+}
+/* Identical card dimensions and aligned bars across both muscle columns. */
+.forge-celebration-modal .forge-muscle-coverage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 20px;
+  row-gap: 12px;
+}
+.forge-celebration-modal .forge-muscle-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 7px;
+  align-content: start;
+  gap: 7px;
+  min-width: 0;
+}
+.forge-celebration-modal .forge-muscle-row > div:first-child {
+  display: grid;
+  grid-template-rows: auto auto;
+  gap: 3px;
+  min-width: 0;
+}
+.forge-celebration-modal .forge-muscle-row strong { line-height: 1.35; }
+.forge-celebration-modal .forge-muscle-meter { width: 100%; height: 7px; }
+@media (max-width: 380px) {
+  .forge-celebration-modal .forge-muscle-coverage { column-gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .forge-celebration-modal .forge-confetti i { display: none; animation: none; }
+}
+
+.forge-confetti-canvas {position:fixed;inset:0;width:100vw;height:100dvh;z-index:2500;pointer-events:none;}
+
+.forge-achievement-unlocked > div { min-width: 0; }
+.forge-achievement-entry + .forge-achievement-entry { margin-top: 10px; }
+.forge-achievement-entry p { margin: 3px 0 0; font-size: 12px; line-height: 1.4; color: #c4cfc0; }

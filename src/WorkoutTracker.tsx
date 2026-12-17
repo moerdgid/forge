@@ -1,6 +1,7 @@
 import { gameStats } from "./gamification";
 import { progressionFor, weeklyStreak } from "./trainingInsights";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Exercise } from "./types/exercise";
 import "./WorkoutTracker.css";
 
@@ -39,6 +40,72 @@ type Session = {
   exercises: SessionExercise[];
 };
 
+
+function CelebrationConfetti({ sessionId }: { sessionId: string }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+
+    let frame = 0;
+    let started = 0;
+    const colors = ["#c47e68", "#91a78d", "#e5c9a1", "#d5d2c9", "#e8a77c"];
+    const particles = Array.from({ length: 160 }, () => ({
+      x: Math.random(),
+      y: -Math.random() * 0.85,
+      speed: 0.16 + Math.random() * 0.32,
+      sway: 12 + Math.random() * 35,
+      phase: Math.random() * Math.PI * 2,
+      spin: Math.random() * Math.PI * 2,
+      spinSpeed: 2 + Math.random() * 8,
+      size: 4 + Math.random() * 6,
+      color: colors[Math.floor(Math.random() * colors.length)],
+    }));
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(window.innerWidth * dpr);
+      canvas.height = Math.round(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    const draw = (timestamp: number) => {
+      if (!started) started = timestamp;
+      const seconds = (timestamp - started) / 1000;
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      ctx.clearRect(0, 0, width, height);
+      for (const particle of particles) {
+        const y = (particle.y + seconds * particle.speed) * height;
+        if (y < -20 || y > height + 20) continue;
+        const x = particle.x * width + Math.sin(seconds * 3 + particle.phase) * particle.sway;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(particle.spin + seconds * particle.spinSpeed);
+        ctx.fillStyle = particle.color;
+        ctx.globalAlpha = seconds > 3.5 ? Math.max(0, (4.5 - seconds)) : 0.95;
+        ctx.fillRect(-particle.size / 2, -particle.size / 2, particle.size, particle.size * 1.5);
+        ctx.restore();
+      }
+      if (seconds < 4.5) frame = requestAnimationFrame(draw);
+      else ctx.clearRect(0, 0, width, height);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", resize);
+    };
+  }, [sessionId]);
+
+  return createPortal(
+    <canvas ref={canvasRef} className="forge-confetti-canvas" aria-hidden="true" />,
+    document.body,
+  );
+}
 
 const MUSCLE_LABELS: Record<string, string> = {
   pectoralis_major: "Chest", pectoralis_minor: "Chest", triceps_brachii: "Triceps",
@@ -147,23 +214,14 @@ function newSession(routine: Routine, lookup: Map<string, Exercise>): Session {
   };
 }
 
-const readableDate = (date: string) => new Date(date).toLocaleDateString(undefined, {
-  month: "short", day: "numeric", year: "numeric",
-});
-
-export function WorkoutTracker({ exercises, mode }: { exercises: Exercise[]; mode: "workout" | "history" }) {
+export function WorkoutTracker({ exercises }: { exercises: Exercise[]; mode?: "workout" | "history" }) {
   const [routines, setRoutines] = useState<Routine[]>(() => readStorage(ROUTINES_KEY, []));
   const [active, setActive] = useState<Session | null>(() => readStorage(ACTIVE_KEY, null));
   const [history, setHistory] = useState<Session[]>(() => readStorage(HISTORY_KEY, []));
   const [selectedRoutine, setSelectedRoutine] = useState("");
-  const [openHistoryId, setOpenHistoryId] = useState<string | null>(null);
   const [showExercisePicker, setShowExercisePicker] = useState(false);
   const [exerciseQuery, setExerciseQuery] = useState("");
-  const [selectedChartExercise, setSelectedChartExercise] = useState("");
-  const [chartSearch, setChartSearch] = useState("");
-  const [chartPickerOpen, setChartPickerOpen] = useState(false);
   const [completedSummary, setCompletedSummary] = useState<Session | null>(null);
-  const [showSavedHistory, setShowSavedHistory] = useState(false);
   const streak = weeklyStreak(history);
   const completionStreak = weeklyStreak(history);
   const game = gameStats(history);
@@ -280,141 +338,46 @@ export function WorkoutTracker({ exercises, mode }: { exercises: Exercise[]; mod
 
   return <section className="forge-tracker routines-page">
     <div className="forge-tracker-heading">
-      <div className="eyebrow">TRAINING / {mode === "history" || showSavedHistory ? "HISTORY" : "WORKOUT"}</div>
-      <h1>{mode === "history" || showSavedHistory ? "Workout history" : "Train"}</h1>
-      <p>{mode === "history" || showSavedHistory ? "Your completed sessions, saved for future reference." : "Log your actual performance, one set at a time."}</p>
+      <div className="eyebrow">TRAINING / WORKOUT</div>
+      <h1>Train</h1>
+      <p>Log your actual performance, one set at a time.</p>
     </div>
 
-    {(mode === "history" || showSavedHistory) ? <div className="forge-history-page">
-
-      {history.length === 0 ? <div className="forge-tracker-empty">No completed workouts yet.</div> : <>
-        <div className="forge-history-stats">
-          <div><small>WORKOUTS</small><strong>{history.length}</strong></div>
-          <div><small>COMPLETED SETS</small><strong>{history.reduce((sum, session) => sum + session.exercises.reduce((count, ex) => count + ex.sets.length, 0), 0)}</strong></div>
-          <div><small>EXERCISES LOGGED</small><strong>{new Set(history.flatMap(session => session.exercises.map(ex => ex.exerciseId))).size}</strong></div>
-        </div>
-        <div className="forge-history-chart-panel">
-          <h2>Strength progression</h2>
-          <p>Best recorded weight by workout. Select an exercise to compare sessions.</p>
-          <div className="forge-chart-search">
-            <input
-              type="text"
-              role="combobox"
-              aria-label="Search exercises for strength chart"
-              aria-expanded={chartPickerOpen}
-              aria-controls="forge-chart-options"
-              placeholder="Search an exercise…"
-              value={chartPickerOpen ? chartSearch : (history.flatMap(session => session.exercises).find(ex => ex.exerciseId === (selectedChartExercise || history.flatMap(session => session.exercises).find(ex => ex.type === "reps")?.exerciseId))?.name ?? "")}
-              onFocus={() => { setChartSearch(""); setChartPickerOpen(true); }}
-              onChange={event => { setChartSearch(event.target.value); setChartPickerOpen(true); }}
-              onKeyDown={event => {
-                if (event.key === "Escape") setChartPickerOpen(false);
-                if (event.key === "Enter" && chartPickerOpen) {
-                  const first = [...new Map(history.flatMap(session => session.exercises).filter(ex => ex.type === "reps").map(ex => [ex.exerciseId, ex.name])).entries()].find(([, name]) => name.toLowerCase().includes(chartSearch.toLowerCase()));
-                  if (first) { setSelectedChartExercise(first[0]); setChartPickerOpen(false); }
-                }
-              }}
-            />
-            {chartPickerOpen && <div id="forge-chart-options" className="forge-chart-options" role="listbox">
-              {[...new Map(history.flatMap(session => session.exercises).filter(ex => ex.type === "reps").map(ex => [ex.exerciseId, ex.name])).entries()]
-                .filter(([, name]) => name.toLowerCase().includes(chartSearch.trim().toLowerCase()))
-                .sort((a, b) => a[1].localeCompare(b[1]))
-                .map(([id, name]) => <button role="option" aria-selected={selectedChartExercise === id} type="button" key={id} onMouseDown={event => event.preventDefault()} onClick={() => { setSelectedChartExercise(id); setChartPickerOpen(false); }}>{name}</button>)}
-              {!history.flatMap(session => session.exercises).some(ex => ex.type === "reps" && ex.name.toLowerCase().includes(chartSearch.trim().toLowerCase())) && <span>No matching exercises</span>}
-            </div>}
-          </div>
-          {(() => {
-            const id = selectedChartExercise || history.flatMap(session => session.exercises).find(ex => ex.type === "reps")?.exerciseId;
-            const points = [...history].reverse().flatMap(session => {
-              const matching = session.exercises.filter(ex => ex.exerciseId === id);
-              const best = Math.max(0, ...matching.flatMap(ex => ex.sets.map(set => Number(set.weight) || 0)));
-              return best > 0 ? [{ date: readableDate(session.finishedAt || session.startedAt), weight: best }] : [];
-            });
-            const max = Math.max(1, ...points.map(point => point.weight));
-            return points.length ? <div className="forge-chart-bars">{points.slice(-12).map((point, index) => <div className="forge-chart-item" key={`${point.date}-${index}`}><span>{point.weight} lb</span><div className="forge-chart-track"><div style={{ height: `${Math.max(5, point.weight / max * 100)}%` }} /></div><small>{point.date}</small></div>)}</div> : <p>Log weighted sets across workouts to see your progress here.</p>;
-          })()}
-        </div>
-        <h2 className="forge-history-section-title">Recent sessions</h2>
-        <div className="forge-tracker-list">{history.map(session => {
-          const count = session.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0);
-          return <article className="forge-tracker-panel" key={session.id}>
-            <button className="forge-history-button" onClick={() => setOpenHistoryId(openHistoryId === session.id ? null : session.id)}>
-              <span><strong>{session.routineName}</strong><small>{readableDate(session.finishedAt ?? session.startedAt)} · {count} sets · {session.exercises.length} exercises</small></span>
-              <span>{openHistoryId === session.id ? "−" : "+"}</span>
-            </button>
-            {openHistoryId === session.id && <div className="forge-history-details">{session.exercises.map((exercise, index) => <div className="forge-history-exercise" key={`${exercise.exerciseId}-${index}`}>
-              <strong>{exercise.name}</strong><div className="forge-history-set-chips">{exercise.sets.map(set => <span key={set.id}>{exercise.type === "duration" ? `${set.seconds}s` : exercise.type === "distance" ? `${set.miles} mi` : `${set.reps} reps · ${set.weight ? `${set.weight} lb` : "bodyweight"}`}</span>)}</div>
-            </div>)}</div>}
-          </article>;
-        })}</div>
-      </>}
-    </div> : completedSummary ? <div className="forge-celebration-backdrop" role="presentation">
+    {completedSummary ? <div className="forge-celebration-backdrop" role="presentation">
       <div className="forge-tracker-panel forge-complete-summary forge-celebration-modal" role="dialog" aria-modal="true" aria-labelledby="forge-complete-title">
-      <div className="forge-confetti" aria-hidden="true">{Array.from({ length: 65 }, (_, index) => {
-        const seed = [...completedSummary.id].reduce((value, char) => value * 31 + char.charCodeAt(0), index + 1);
-        const random = (salt: number) => {
-          const value = Math.sin(seed * 0.001 + index * 91.17 + salt * 17.31) * 43758.5453;
-          return value - Math.floor(value);
-        };
-        const fromLeft = index % 2 === 0;
-        return <i key={index} style={{
-          left: fromLeft ? "-8%" : "108%",
-          top: `${8 + random(1) * 55}%`,
-          width: `${4 + random(2) * 6}px`, height: `${5 + random(3) * 9}px`,
-          borderRadius: random(4) > .8 ? "50%" : "1px",
-          animationDelay: `${random(5) * .7}s`,
-          animationDuration: `${1.6 + random(6) * 1.4}s`,
-          backgroundColor: ["#c47e68", "#91a78d", "#e5c9a1", "#d5d2c9", "#e8a77c"][Math.floor(random(7) * 5)],
-          ["--travel-x" as string]: `${(fromLeft ? 1 : -1) * (160 + random(8) * 380)}px`,
-          ["--travel-y" as string]: `${-140 - random(9) * 220}px`,
-          ["--fall-x" as string]: `${(fromLeft ? 1 : -1) * (100 + random(10) * 450)}px`,
-          ["--spin" as string]: `${(random(11) - .5) * 1300}deg`,
-        } as React.CSSProperties} />;
-      })}</div>
+      <CelebrationConfetti sessionId={completedSummary.id} />
       <div className="eyebrow">SESSION SAVED</div>
       <h2 id="forge-complete-title">{completedSummary.routineName} complete.</h2>
       <p>Another workout in the books.</p>
-      <div className="forge-complete-stats">
-        <div><strong>{completedSummary.exercises.length}</strong><span>Exercises</span></div>
-        <div><strong>{completedSummary.exercises.reduce((sum, ex) => sum + ex.sets.length, 0)}</strong><span>Sets logged</span></div>
-        <div><strong>{Math.max(1, Math.round((new Date(completedSummary.finishedAt || new Date().toISOString()).getTime() - new Date(completedSummary.startedAt).getTime()) / 60000))} min</strong><span>Elapsed</span></div>
+      <div className="forge-complete-stats forge-complete-stats--simple">
+        <div><strong>{completionStreak.currentCount} / {completionStreak.target}</strong><span>Workouts this week</span></div>
+        <div><strong>{Math.max(1, Math.round((new Date(completedSummary.finishedAt || new Date().toISOString()).getTime() - new Date(completedSummary.startedAt).getTime()) / 60000))} min</strong><span>Duration</span></div>
+        <div><strong>+{completedReward?.xp ?? 0}</strong><span>XP earned</span></div>
       </div>
       <section className="forge-complete-section">
-        <h3>Muscles trained</h3>
-        {completion?.muscles.length ? <>
-          <div className="forge-muscle-coverage">{completion.muscles.map(([name, sets]) => <div className="forge-muscle-row" key={name}>
-            <div><strong>{name}</strong><small>{sets.direct ? `${sets.direct} primary` : ""}{sets.direct && sets.secondary ? " · " : ""}{sets.secondary ? `${sets.secondary} secondary` : ""} set involvements</small></div>
-            <div className="forge-muscle-meter"><span style={{ width: `${Math.min(100, (sets.direct + sets.secondary * .35) / Math.max(1, ...completion.muscles.map(([, v]) => v.direct + v.secondary * .35)) * 100)}%` }} /></div>
-          </div>)}</div>
-          <small className="forge-insight-note">Exercise-based estimates. One set can involve multiple muscles; this is not a measure of muscle growth.</small>
-        </> : <p>Muscle mappings unavailable for these exercises.</p>}
+        <h3>Muscles trained <small>· coverage points</small></h3>
+        {completion?.muscles.length ? <div className="forge-muscle-coverage">{completion.muscles.slice(0, 4).map(([name, sets]) => {
+          const points = sets.direct * 10 + sets.secondary * 4;
+          const maxPoints = Math.max(1, ...completion.muscles.map(([, v]) => v.direct * 10 + v.secondary * 4));
+          return <div className="forge-muscle-row" key={name}>
+            <div><strong>{name}</strong><small>{points} pts</small></div>
+            <div className="forge-muscle-meter"><span style={{ width: `${points / maxPoints * 100}%` }} /></div>
+          </div>;
+        })}</div> : <p>Muscle coverage unavailable for this session.</p>}
+        <small className="forge-insight-note">Coverage points reflect exercise involvement, not muscle growth.</small>
       </section>
       <div className="forge-xp-compact" aria-live="polite">
-        <div><strong>Level {game.level}</strong><span>+{completedReward?.xp ?? 0} XP</span></div>
+        <div><strong>Level {game.level}</strong><span>{game.progress} / {game.nextLevelXp} XP</span></div>
         <div className="forge-xp-track"><div style={{ width: `${game.progress / game.nextLevelXp * 100}%` }} /></div>
-        <small>{game.progress} / {game.nextLevelXp} XP toward next level</small>
       </div>
-      <div className="forge-celebration-streak">
-        <div className="forge-streak-heading"><strong>{completionStreak.currentCount} / {completionStreak.target} workouts this week</strong><span>{completionStreak.streak} week streak</span></div>
-        <div className="forge-celebration-week" aria-label="Workouts this Sunday through Saturday">
-          {Array.from({ length: 7 }, (_, index) => {
-            const now = new Date();
-            const sunday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
-            const day = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + index);
-            const count = history.filter(session => {
-              const started = new Date(session.startedAt);
-              return started.getFullYear() === day.getFullYear() && started.getMonth() === day.getMonth() && started.getDate() === day.getDate() && session.exercises.some(exercise => exercise.sets.some(set => set.completed));
-            }).length;
-            return <div className="forge-celebration-day" key={index} title={`${count} workout${count === 1 ? "" : "s"}`}>
-              <small>{["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][index]}</small>
-              <span className={count ? "has-workout" : ""}>{count ? "✓" : "·"}</span>
-              <small>{day.getDate()}</small>
-            </div>;
-          })}
-        </div>
-      </div>
+      {(() => {
+        const before = new Set(gameStats(history.filter(session => session.id !== completedSummary.id)).achievements.filter(a => a.unlocked).map(a => a.id));
+        const unlocked = game.achievements.filter(a => a.unlocked && !before.has(a.id));
+        return unlocked.length ? <div className="forge-achievement-unlocked" role="status">
+          <span className="forge-achievement-icon">✦</span><div><small>ACHIEVEMENT UNLOCKED</small>{unlocked.map(a => <div className="forge-achievement-entry" key={a.id}><strong>{a.title}</strong><p>{a.detail}</p></div>)}</div>
+        </div> : null;
+      })()}
       <div className="forge-complete-actions">
-        <button className="forge-primary" onClick={() => { setOpenHistoryId(completedSummary.id); setCompletedSummary(null); setShowSavedHistory(true); }}>View history</button>
         <button className="forge-secondary" onClick={() => setCompletedSummary(null)}>Done</button>
       </div>
     </div></div> : !active ? <div className="forge-tracker-panel forge-tracker-start">

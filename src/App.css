@@ -2220,3 +2220,43 @@ select {
 .forge-auth__foot { margin-top: 35px; color: #8c9487; }
 .forge-signout { background: transparent; border: 1px solid #596253; color: #d5d2c9; border-radius: 4px; cursor: pointer; padding: 5px 9px; margin-left: 10px; font-size: 11px; }
 @media(max-width: 550px) { .forge-auth__top { padding-bottom: 45px; } .forge-auth__top span { font-size: 9px; } .forge-auth__form { padding: 20px; } }
+
+/* Mobile app shell: navigation remains reachable on every screen. */
+.forge-mobile-nav { display: none; }
+.forge-home-action { margin: 24px clamp(16px, 4vw, 72px) 0; padding: 22px 24px; border: 1px solid #526450; border-radius: 12px; background: linear-gradient(125deg,#334235,#263128); display:flex; justify-content:space-between; align-items:center; gap:20px; }
+.forge-home-action h2 { margin: 5px 0 4px; font-size: 24px; color:#f0ede3; }
+.forge-home-action p { margin:0; color:#c4cbbd; font-size:13px; }
+.forge-home-kicker { font-size:10px; letter-spacing:1.8px; color:#a9c4a0; font-weight:700; }
+.forge-home-action button { border:0; border-radius:8px; background:#b4c9aa; color:#202820; padding:15px 22px; font-size:14px; font-weight:750; white-space:nowrap; }
+.forge-home-action button span { margin-left:12px; }
+@media (max-width: 760px) {
+  html { -webkit-text-size-adjust:100%; }
+  .app-shell { min-width:0; }
+  .main-content { width:100%; min-width:0; padding-bottom:calc(94px + env(safe-area-inset-bottom, 0px)); }
+  .topbar { height:56px; padding:0 17px; }
+  .topbar-right { gap:8px; }
+  .forge-mobile-nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); position:fixed; bottom:0; left:0; right:0; z-index:100; padding:8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); background:rgba(27,32,27,.97); border-top:1px solid #4b594b; box-shadow:0 -8px 30px #0005; }
+  .forge-mobile-nav button { min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:55px; border:0; border-radius:9px; background:transparent; color:#aab8a8; }
+  .forge-mobile-nav button span { font-size:23px; line-height:1; }
+  .forge-mobile-nav button small { font-size:10px; font-weight:650; letter-spacing:.2px; }
+  .forge-mobile-nav button[aria-current="page"] { background:#334235; color:#f1f1e8; }
+  .forge-mobile-nav .forge-mobile-train { color:#b9d1b0; }
+  .forge-mobile-nav .forge-mobile-train[aria-current="page"] { background:#425b43; }
+  .forge-home-action { margin:15px 15px 0; padding:19px; flex-direction:column; align-items:stretch; gap:16px; }
+  .forge-home-action h2 { font-size:23px; }
+  .forge-home-action button { width:100%; min-height:50px; }
+  .forge-progress, .forge-tracker, .routines-page { max-width:100%; min-width:0; }
+  .forge-tracker-set input[type=number] { font-size:16px; }
+  .forge-tracker-start select { font-size:16px; min-height:48px; }
+  .forge-tracker-start .forge-primary { min-height:50px; width:100%; }
+  .forge-tracker-actions .forge-primary, .forge-tracker-actions .forge-secondary { min-height:46px; }
+}
+@media (max-width: 380px) {
+  .topbar { padding:0 12px; }
+  .forge-mobile-nav { padding-left:4px; padding-right:4px; }
+  .forge-mobile-nav button small { font-size:9px; }
+}
+
+/* Keep quick-start content aligned with the rest of the dashboard. */
+.forge-home-action, .forge-home-action > div { text-align:left; }
+.forge-home-action > div { margin:0; }
