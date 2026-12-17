@@ -252,3 +252,8 @@
 .forge-achievement-unlocked > div { min-width: 0; }
 .forge-achievement-entry + .forge-achievement-entry { margin-top: 10px; }
 .forge-achievement-entry p { margin: 3px 0 0; font-size: 12px; line-height: 1.4; color: #c4cfc0; }
+
+.forge-reward-breakdown { border-top: 1px solid #4b584d; padding-top: 14px; text-align: left; }
+.forge-reward-breakdown h3 { margin: 0 0 12px; font-size: 15px; }
+.forge-reward-breakdown > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 5px 0; font-size: 13px; color: #bdc9ba; }
+.forge-reward-breakdown > div strong { color: #e0a38d; font-variant-numeric: tabular-nums; white-space: nowrap; }

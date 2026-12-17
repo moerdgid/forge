@@ -366,6 +366,17 @@ export function WorkoutTracker({ exercises }: { exercises: Exercise[]; mode?: "w
         })}</div> : <p>Muscle coverage unavailable for this session.</p>}
         <small className="forge-insight-note">Coverage points reflect exercise involvement, not muscle growth.</small>
       </section>
+      {completedReward && <section className="forge-reward-breakdown" aria-label="XP earned breakdown">
+        <h3>Session rewards</h3>
+        {([
+          ["Workout completed", completedReward.base],
+          ["Completed sets", completedReward.setBonus],
+          ["Weekly goal", completedReward.weeklyBonus],
+          ["Personal records", completedReward.recordBonus],
+          ["Exercise variety", completedReward.varietyBonus],
+          ["Weekly challenges", completedReward.challengeBonus],
+        ] as const).filter(([,xp]) => xp > 0).map(([label,xp]) => <div key={label}><span>{label}</span><strong>+{xp} XP</strong></div>)}
+      </section>}
       <div className="forge-xp-compact" aria-live="polite">
         <div><strong>Level {game.level}</strong><span>{game.progress} / {game.nextLevelXp} XP</span></div>
         <div className="forge-xp-track"><div style={{ width: `${game.progress / game.nextLevelXp * 100}%` }} /></div>

@@ -1,4 +1,5 @@
-import { gameStats } from "./gamification";
+import { MuscleMastery } from "./MuscleMastery";
+import { gameStats, weeklyChallenges, levelTitle } from "./gamification";
 import { progressionFor, weeklyStreak } from "./trainingInsights";
 import { useEffect, useMemo, useState } from "react";
 import type { Exercise } from "./types/exercise";
@@ -53,6 +54,7 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
   const suggestions = names.map(([id]) => progressionFor(id, history, routines)).filter(result => result?.status === "increase");
   const streak = weeklyStreak(history);
   const game = gameStats(history);
+  const challenges = weeklyChallenges(history);
   const totalSets = results.reduce((sum, result) => sum + result.completedSets, 0);
   const uniqueWorkouts = history.length;
   const exerciseInfo = exercises.find(exercise => exercise.id === chosen);
@@ -128,11 +130,19 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
         <div className="forge-insight-card slate"><small>FAVORITE EXERCISE</small><strong>{favoriteExercise?.[0]||"Not yet"}</strong><span>{favoriteExercise?`${favoriteExercise[1]} workout appearances`:"No exercise history yet"}</span></div>
         <div className="forge-insight-card sage"><small>YOUR TRAINING HOUR</small><strong>{completedSessions.length?new Date(2026,0,1,busiestHour).toLocaleTimeString([], {hour:"numeric"}):"—"}</strong><span>{completedSessions.length?`${["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][busiestDay]} is your most active day`:"Waiting for your first session"}</span></div>
       </div>
+      <section className="forge-progress-panel forge-challenges">
+        <div className="forge-progress-panel-head"><div><div className="eyebrow">WEEKLY OBJECTIVES</div><h2>Challenges</h2><p>Progress resets each Sunday. Rewards are automatic.</p></div><strong>{challenges.filter(c => c.current >= c.target).length} / {challenges.length}</strong></div>
+        <div className="forge-challenge-list">{challenges.map(challenge => <div className="forge-challenge" key={challenge.id}>
+          <div className="forge-challenge-top"><strong>{challenge.title}</strong><span>{Math.min(challenge.current,challenge.target)} / {challenge.target} · +{challenge.xp} XP</span></div>
+          <div className="forge-challenge-track"><span style={{width:`${Math.min(100,challenge.current/challenge.target*100)}%`}} /></div>
+        </div>)}</div>
+      </section>
       <div className="forge-dashboard-split">
         <section className="forge-progress-panel forge-activity-panel"><h2>Training activity</h2><p>Completed workouts over the last eight Sunday–Saturday weeks.</p><div className="forge-activity-bars">{weekCounts.map(w=><div className="forge-activity-column" key={w.label}><strong>{w.value}</strong><div><span style={{height:`${Math.max(w.value?8:2,w.value/maxWeek*100)}%`}} /></div><small>{w.label}</small></div>)}</div></section>
-        <section className="forge-progress-panel forge-game-panel"><div className="forge-progress-panel-head"><div><div className="eyebrow">YOUR TRAINING LEVEL</div><h2>Level {game.level}</h2><p>{game.xp.toLocaleString()} lifetime XP</p></div><strong className="forge-level-accent">{unlocked.length} / {game.achievements.length}</strong></div><div className="forge-xp-track"><div style={{width:`${game.progress/game.nextLevelXp*100}%`}} /></div><small>{game.nextLevelXp-game.progress} XP to next level · Achievements unlocked</small><div className="forge-recent-achievements">{unlocked.slice(-3).reverse().map(a=><div key={a.id}><span>◆</span><strong>{a.title}</strong></div>)}</div><button type="button" className="forge-achievements-toggle" onClick={()=>setShowAchievements(!showAchievements)}>{showAchievements?"Hide achievements":"View all achievements"} →</button></section>
+        <section className="forge-progress-panel forge-game-panel"><div className="forge-progress-panel-head"><div><div className="eyebrow">YOUR TRAINING LEVEL</div><h2>Level {game.level} <span className="forge-rank-title">{levelTitle(game.level)}</span></h2><p>{game.xp.toLocaleString()} lifetime XP</p></div><strong className="forge-level-accent">{unlocked.length} / {game.achievements.length}</strong></div><div className="forge-xp-track"><div style={{width:`${game.progress/game.nextLevelXp*100}%`}} /></div><small>{game.nextLevelXp-game.progress} XP to next level · Achievements unlocked</small><div className="forge-recent-achievements">{unlocked.slice(-3).reverse().map(a=><div key={a.id}><span>◆</span><strong>{a.title}</strong></div>)}</div><button type="button" className="forge-achievements-toggle" onClick={()=>setShowAchievements(!showAchievements)}>{showAchievements?"Hide achievements":"View all achievements"} →</button></section>
       </div>
       {showAchievements && <section className="forge-progress-panel forge-achievement-library"><div className="forge-progress-panel-head"><div><h2>Achievements</h2><p>{unlocked.length} of {game.achievements.length} unlocked · All milestones are calculated from saved workouts.</p></div></div><div className="forge-achievement-filters">{["All","Training","Consistency","Strength","Variety","Endurance","Hidden","Levels"].map(cat=><button key={cat} type="button" className={achievementCategory===cat?"selected":""} onClick={()=>setAchievementCategory(cat)}>{cat}</button>)}</div><div className="forge-achievements">{visibleAchievements.map(a=><div key={a.id} className={`forge-achievement ${a.unlocked?"unlocked":""}`}><span aria-hidden="true">{a.unlocked?"◆":"◇"}</span><div><strong>{a.title}</strong><small>{a.detail}</small></div></div>)}</div></section>}
+      <MuscleMastery history={history} exercises={exercises} />
       <div className="forge-dashboard-split">
         <section className="forge-progress-panel forge-muscle-panel"><h2>Muscle balance</h2><p>Completed primary-muscle set involvements, not a measure of muscle growth.</p>{muscleRanking.length?muscleRanking.map(([name,count])=><div className="forge-muscle-stat" key={name}><div><span>{name}</span><strong>{count} sets</strong></div><div className="forge-muscle-stat-track"><span style={{width:`${count/maxMuscle*100}%`}} /></div></div>):<p className="forge-progress-muted">Your muscle breakdown will appear after a workout.</p>}</section>
         <section className="forge-progress-panel forge-numbers-panel"><h2>By the numbers</h2><p>Lifetime totals from completed workout logs.</p><div><span>Training volume <small>Weight × reps</small></span><strong>{Math.round(volume).toLocaleString()} lb</strong></div><div><span>Cardio distance</span><strong>{Number(miles.toFixed(2))} mi</strong></div><div><span>Timed exercises</span><strong>{Math.round(timed/60)} min</strong></div><div><span>Average sets / workout</span><strong>{completedSessions.length?(totalSets/completedSessions.length).toFixed(1):"0"}</strong></div></section>

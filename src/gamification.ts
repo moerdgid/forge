@@ -7,8 +7,9 @@ export type GameSession = {
   exercises: { exerciseId: string; type: "reps" | "duration" | "distance"; sets: GameSet[] }[];
 };
 
-export type Reward = { sessionId: string; xp: number; base: number; setBonus: number; weeklyBonus: number; recordBonus: number };
+export type Reward = { sessionId: string; xp: number; base: number; setBonus: number; weeklyBonus: number; recordBonus: number; varietyBonus: number; challengeBonus: number; records: number };
 
+/** Local Sunday-to-Saturday week identifier (workouts count on their start date). */
 const weekStart = (iso: string): string => {
   const date = new Date(iso);
   const sunday = new Date(date.getFullYear(), date.getMonth(), date.getDate() - date.getDay(), 12);
@@ -22,6 +23,8 @@ export function calculateRewards(sessions: GameSession[]): Reward[] {
   const sorted = [...sessions].sort((a, b) => a.startedAt.localeCompare(b.startedAt) || a.id.localeCompare(b.id));
   const weeklyCounts = new Map<string, number>();
   const best = new Map<string, number>();
+  const weeklySets = new Map<string, number>();
+  const weeklyExercises = new Map<string, Set<string>>();
 
   return sorted.map((session) => {
     const completed = session.exercises.flatMap((exercise) =>
@@ -45,7 +48,17 @@ export function calculateRewards(sessions: GameSession[]): Reward[] {
       best.set(id, Math.max(value, previous ?? 0));
     }
     const recordBonus = Math.min(150, records * 50);
-    return { sessionId: session.id, xp: base + setBonus + weeklyBonus + recordBonus, base, setBonus, weeklyBonus, recordBonus };
+    const varietyBonus = completed.length && sessionBest.size >= 4 ? 30 : 0;
+    const priorSets = weeklySets.get(week) ?? 0;
+    const currentSets = priorSets + completed.length;
+    weeklySets.set(week, currentSets);
+    const priorExercises = weeklyExercises.get(week) ?? new Set<string>();
+    const currentExercises = new Set([...priorExercises, ...sessionBest.keys()]);
+    weeklyExercises.set(week, currentExercises);
+    // One-time weekly objective rewards; all rewards can be rebuilt from workout history.
+    const challengeBonus = (priorSets < 30 && currentSets >= 30 ? 100 : 0)
+      + (priorExercises.size < 8 && currentExercises.size >= 8 ? 100 : 0);
+    return { sessionId: session.id, xp: base + setBonus + weeklyBonus + recordBonus + varietyBonus + challengeBonus, base, setBonus, weeklyBonus, recordBonus, varietyBonus, challengeBonus, records };
   });
 }
 
@@ -87,4 +100,35 @@ export function gameStats(sessions: GameSession[]) {
   ];
   const achieved = achievements;
   return { xp, level, progress, nextLevelXp: 500, rewards, achievements: achieved };
+}
+
+/** Weekly challenges are derived from the same completed sessions used for XP. */
+export function weeklyChallenges(sessions: GameSession[], today = new Date()) {
+  const sunday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay());
+  const nextSunday = new Date(sunday);
+  nextSunday.setDate(nextSunday.getDate() + 7);
+  const thisWeek = sessions.filter(session => {
+    const date = new Date(session.startedAt);
+    return date >= sunday && date < nextSunday;
+  });
+  const active = thisWeek.filter(session => session.exercises.some(exercise => exercise.sets.some(set => set.completed)));
+  const sets = active.reduce((total, session) => total + session.exercises.reduce((sum, exercise) => sum + exercise.sets.filter(set => set.completed).length, 0), 0);
+  const exercises = new Set(active.flatMap(session => session.exercises.filter(exercise => exercise.sets.some(set => set.completed)).map(exercise => exercise.exerciseId))).size;
+  return [
+    { id: "sessions", title: "Complete three sessions", current: active.length, target: 3, xp: 75 },
+    { id: "sets", title: "Log 30 working sets", current: sets, target: 30, xp: 100 },
+    { id: "variety", title: "Train eight different exercises", current: exercises, target: 8, xp: 100 },
+  ];
+}
+
+export const LEVEL_TITLES: { level: number; title: string }[] = [
+  { level: 1, title: "Initiate" },
+  { level: 5, title: "Regular" },
+  { level: 10, title: "Operator" },
+  { level: 20, title: "Specialist" },
+  { level: 35, title: "Veteran" },
+  { level: 50, title: "Master" },
+];
+export function levelTitle(level: number) {
+  return [...LEVEL_TITLES].reverse().find(tier => level >= tier.level)?.title ?? "Initiate";
 }
