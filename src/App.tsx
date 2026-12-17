@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Exercise, ExerciseDataset } from "./types/exercise";
 import "./App.css";
+import "./forge-redesign.css";
 import { capture, hasSavedData, readRemote, restore, writeRemote, SYNC_KEYS } from "./forgeSync";
 import { RoutineBuilder } from "./RoutineBuilder";
 import { WorkoutTracker } from "./WorkoutTracker";
@@ -437,7 +438,7 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
       </aside>
       <main className="main-content">
         <header className="topbar forge-account-header">
-          <span className="forge-header-brand">FORGE</span>
+          <img className="forge-header-mobile-logo" src="/forge-logo.svg" alt="Forge" />
           <div className="forge-header-account">
             <div className="forge-account-details">
               <strong>{account?.name || "Forge"}</strong>
@@ -620,7 +621,7 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
         ) : page === "progress" ? (
           <>
             <section className="forge-home-action" aria-label="Quick workout">
-              <div><span className="forge-home-kicker">READY WHEN YOU ARE</span><h2>Time to train?</h2><p>Pick up where you left off or start a session.</p></div>
+              <div className="forge-home-copy"><div className="forge-hero-topline"><span className="forge-home-kicker">YOUR TRAINING</span><span className="forge-hero-coordinate">FORGE / 01</span></div><h2>Your next<br/><em>session.</em></h2><p>Pick a routine and get started.</p><div className="forge-hero-rule" aria-hidden="true"><span/><span/><span/><span/><span/><span/><span/><span/><span/><span/><span/><span/></div><div className="forge-home-micro"><span className="forge-live-dot"/> LEVEL {game.level} <span className="forge-home-separator">/</span> {game.xp.toLocaleString()} TOTAL XP</div></div>
               <button type="button" onClick={() => navigate("workout")}>Start workout <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
             </section>
             <ProgressDashboard exercises={exercises} />
@@ -636,10 +637,10 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
         )}
       </main>
       <nav className="forge-mobile-nav" aria-label="Main navigation">
-        <button type="button" aria-current={page === "progress" ? "page" : undefined} onClick={() => navigate("progress")}><span aria-hidden="true">▥</span><small>Home</small></button>
-        <button type="button" aria-current={page === "routines" ? "page" : undefined} onClick={() => navigate("routines")}><span aria-hidden="true">◫</span><small>Routines</small></button>
-        <button type="button" className="forge-mobile-train" aria-current={page === "workout" ? "page" : undefined} onClick={() => navigate("workout")}><span aria-hidden="true">▷</span><small>Train</small></button>
-        <button type="button" aria-current={page === "library" ? "page" : undefined} onClick={() => navigate("library")}><span aria-hidden="true">▦</span><small>Library</small></button>
+        <button type="button" aria-current={page === "progress" ? "page" : undefined} onClick={() => navigate("progress")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><small>Home</small></button>
+        <button type="button" aria-current={page === "routines" ? "page" : undefined} onClick={() => navigate("routines")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16M12 9h5M12 13h5"/></svg><small>Routines</small></button>
+        <button type="button" className="forge-mobile-train" aria-current={page === "workout" ? "page" : undefined} onClick={() => navigate("workout")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m8 5 11 7-11 7V5Z"/></svg><small>Train</small></button>
+        <button type="button" aria-current={page === "library" ? "page" : undefined} onClick={() => navigate("library")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><small>Library</small></button>
       </nav>
       {selected && (
         <div
@@ -759,3 +760,4 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
   );
 }
 export default App;
+

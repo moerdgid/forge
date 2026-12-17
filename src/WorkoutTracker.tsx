@@ -338,7 +338,7 @@ export function WorkoutTracker({ exercises }: { exercises: Exercise[]; mode?: "w
 
   return <section className="forge-tracker routines-page">
     <div className="forge-tracker-heading">
-      <div className="eyebrow">TRAINING / WORKOUT</div>
+      <div className="eyebrow">WORKOUT</div>
       <h1>Train</h1>
       <p>Log your actual performance, one set at a time.</p>
     </div>
@@ -446,7 +446,7 @@ export function WorkoutTracker({ exercises }: { exercises: Exercise[]; mode?: "w
         </div>}
       </div>
       <div className="forge-tracker-actions"><button className="forge-secondary" onClick={discardWorkout}>Discard</button><button className="forge-primary" disabled={!completedSets} onClick={finishWorkout}>Finish workout ({completedSets} sets)</button></div>
-      <p className="forge-tracker-note">Your session is saved automatically in this browser. Only completed sets enter workout history.</p>
+      <p className="forge-tracker-note">Only completed sets count toward your history.</p>
     </>}
     <footer className="page-footer">FORGE / A FULCRUM PROJECT</footer>
   </section>;

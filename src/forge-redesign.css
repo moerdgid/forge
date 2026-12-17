@@ -1,0 +1,150 @@
+/* FORGE / unified interface system. Deliberately restrained: instrument-grade, not motivational. */
+:root{--forge-paper:#ecebe1;--forge-muted:#aab7a8;--forge-line:#435248;--forge-panel:#28332b;--forge-ink:#1e2520;--forge-sage:#b6c9ad;--forge-clay:#c58169}
+#root{font-feature-settings:"tnum" 1;letter-spacing:0;text-align:left}
+#root :is(h1,h2,h3,h4,p,article,section,header,aside,label){text-align:left}
+#root :is(h1,h2,h3){font-style:normal;letter-spacing:-.035em;line-height:1.13}
+#root :is(button,input,select,textarea){font-family:inherit}
+#root button{transition:background .16s ease,border-color .16s ease,transform .16s ease;cursor:pointer}
+#root button:active{transform:scale(.985)}
+#root :is(button,input,select,textarea):focus-visible{outline:2px solid #d1b28d;outline-offset:3px}
+#root :is(input,select,textarea){accent-color:var(--forge-sage)}
+#root :is(.forge-primary,.routine-add-bottom,.forge-tracker-add-exercise){background:var(--forge-sage);color:var(--forge-ink);border:1px solid #d3dec9;font-weight:700;border-radius:11px}
+#root :is(.forge-secondary,.routine-delete,.forge-tracker-add,.forge-achievements-toggle){border-radius:11px}
+#root :is(.eyebrow,.result-count,.routine-meta,.forge-home-kicker){font-size:10px;letter-spacing:.15em;font-weight:650;text-transform:uppercase}
+#root :is(.page-footer){opacity:.4}
+#root :is(.routines-page,.library-section,.forge-progress,.forge-tracker){width:100%;max-width:100%;box-sizing:border-box}
+#root :is(.routine-heading,.forge-tracker-heading,.section-heading){align-items:flex-start}
+#root :is(.routine-heading h1,.forge-tracker-heading h1,.forge-progress h1){font-weight:750}
+/* Library: search and filters are a working tool, not a landing page. */
+#root .library-section{background:transparent}
+#root .library-section .section-heading{margin-bottom:18px}
+#root .library-section .section-heading h2{letter-spacing:-.05em}
+#root .toolbar{gap:10px}
+#root .search-field{border-radius:13px;min-height:52px;background:#303b32;border:1px solid #536356}
+#root .search-field:focus-within{border-color:#b5c8ad;box-shadow:0 0 0 3px #b5c8ad1a}
+#root .favorites-filter{border-radius:12px;white-space:nowrap}
+#root .filters{gap:10px}
+#root .filters label{font-size:10px;letter-spacing:.1em}
+#root .filters select{background:#2b362e;border:1px solid #4d5b50;border-radius:11px;min-height:46px}
+#root :is(.exercise-card,.exercise-tile,.exercise-item,.movement-card){border-radius:15px;overflow:hidden}
+#root .movement-gallery{border-radius:12px;overflow:hidden}
+#root .movement-frame{border-radius:10px;overflow:hidden}
+/* Routines: selectable program strip, clear editing area, structured exercises. */
+#root .routine-heading{gap:16px}
+#root .routine-heading p{max-width:45ch}
+#root .routine-switcher{border-radius:15px;background:#263229;border:1px solid #475b4a;padding:15px}
+#root .routine-switcher-title{display:flex;align-items:center;gap:10px}
+#root .routine-switcher-title span{font-variant-numeric:tabular-nums;color:#d0b09d}
+#root .routine-switcher-items{gap:9px}
+#root .routine-chip{border:1px solid #4c5c4f;background:#303c32;border-radius:12px;text-align:left}
+#root .routine-chip.selected{background:#3b4e3f;border-color:#b0c7a7;box-shadow:inset 3px 0 0 var(--forge-clay)}
+#root .routine-focus-header{background:#29362d;border:1px solid #506052;border-radius:16px;padding:18px;gap:16px}
+#root .routine-title-input{letter-spacing:-.04em;font-weight:750}
+#root .routine-exercise{border-radius:15px!important;background:#29352d;border:1px solid #4c5c4e;overflow:hidden;box-shadow:0 6px 20px #00000015}
+#root .routine-index{font-variant-numeric:tabular-nums;color:#d2a28e}
+#root .routine-exercise-name{font-weight:700;letter-spacing:-.025em}
+#root .routine-position-image{border-radius:10px;overflow:hidden;background:#1e2822}
+#root .routine-muscle-tag{border-radius:7px;background:#3b4c3e}
+#root .routine-insights{border-radius:15px;background:#263229;border:1px solid #4d5e50}
+#root .routine-add-bottom{min-height:52px}
+#root .routine-picker{border-radius:15px;background:#27332b;border:1px solid #566958;overflow:hidden}
+#root .routine-picker-results button{text-align:left}
+#root .routine-empty.editor-empty{border-radius:15px;min-height:170px;padding:28px;background:repeating-linear-gradient(135deg,#263129,#263129 12px,#29352c 12px,#29352c 13px);border:1px dashed #607062}
+/* Training: clear active state, easy-to-scan sets and distinct completion action. */
+#root .forge-tracker-panel{background:#29352c;border:1px solid #4d5e50;border-radius:15px!important;box-shadow:none}
+#root .forge-tracker-start{background:linear-gradient(145deg,#344839,#26332b);border-color:#6b806a}
+#root .forge-tracker-session{background:#314235;border-color:#8aa187}
+#root .forge-tracker-exercise-heading h3{font-weight:750;letter-spacing:-.035em}
+#root .forge-tracker-set{background:#222d26;border:1px solid #425448;border-radius:11px;gap:8px}
+#root .forge-tracker-set.is-complete{background:#344a39;border-color:#8ca68a}
+#root .forge-tracker-set-number{font-variant-numeric:tabular-nums;color:#c3d2bc}
+#root .forge-tracker-set input{border-radius:8px;background:#1e2822;border:1px solid #556657;font-size:16px;min-width:0}
+#root .forge-tracker-progress,#root .forge-xp-track{background:#18231c;border-radius:999px;overflow:hidden}
+#root .forge-tracker-progress>div,#root .forge-xp-track>div{background:linear-gradient(90deg,#a2bda0,#d4a58d);border-radius:999px}
+#root .forge-tracker-actions{gap:10px}
+#root .forge-tracker-actions .forge-primary{min-height:54px}
+#root .forge-progression-tip{border-radius:11px}
+/* Progress: intentional hierarchy, fewer competing surfaces. */
+#root .forge-progress-panel{background:#29352d!important;border:1px solid #4c5f50!important;border-radius:16px!important;box-shadow:none!important}
+#root .forge-weekly-panel{background:linear-gradient(145deg,#304337,#26342b)!important;border-color:#6e866d!important}
+#root .forge-weekly-panel .forge-progress-panel-head{align-items:flex-start;gap:12px}
+#root .forge-progress-record{white-space:nowrap}
+#root .forge-weekly-summary strong{letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+#root .forge-weekly-day span{border-radius:9px}
+#root .forge-weekly-day .has-workout{background:#a8c09e;color:#1c2a20}
+#root .forge-weekly-track{background:#1b291f;border-radius:999px;overflow:hidden}
+#root .forge-weekly-track>div{background:#b6c9ad;border-radius:999px}
+#root .forge-progress-stats>div{background:#303e34!important;border:1px solid #536854!important;border-radius:13px!important;box-shadow:none!important;border-top:1px solid #536854!important}
+#root .forge-progress-stats strong{font-variant-numeric:tabular-nums;letter-spacing:-.06em}
+#root .forge-insight-card{border-radius:14px!important;border:1px solid #526252;background:#303c33!important;box-shadow:none!important}
+#root .forge-insight-card.terracotta{border-top:3px solid #c58169}
+#root .forge-insight-card.slate{border-top:3px solid #8a9fa7}
+#root .forge-insight-card.sage{border-top:3px solid #a9c29e}
+#root .forge-activity-column>div{border-radius:6px;overflow:hidden}
+#root .forge-achievement{border-radius:11px;background:#303d33}
+#root .forge-achievement.unlocked{border-color:#b2c7a8;background:#34483a}
+#root .forge-achievement-filters{gap:8px}
+#root .forge-achievement-filters button{border-radius:999px}
+#root .forge-muscle-stat-track{background:#1d2a21;border-radius:999px;overflow:hidden}
+#root .forge-muscle-stat-track>span{background:#c58169;border-radius:999px}
+/* Compact phone layout. Fixed navigation is the only overlay; content scrolls beneath it. */
+@media(max-width:760px){
+  html,body,#root{width:100%;max-width:100%;overflow-x:clip}
+  #root{border:0}
+  #root :is(.routines-page,.library-section,.forge-progress,.forge-tracker){padding-left:17px!important;padding-right:17px!important}
+  #root :is(.routine-heading,.forge-tracker-heading){gap:12px}
+  #root :is(.routine-heading h1,.forge-tracker-heading h1,.forge-progress h1){font-size:30px!important;line-height:1.1!important;margin:0 0 8px!important}
+  #root :is(.routine-heading p,.forge-tracker-heading p,.forge-progress-intro){font-size:13px!important;line-height:1.45!important;max-width:none!important}
+  #root .routine-heading{display:flex;flex-wrap:wrap}
+  #root .routine-heading .forge-primary{width:auto;min-height:45px;padding:0 18px}
+  #root .routine-switcher{padding:12px}
+  #root .routine-switcher-items{display:flex;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}
+  #root .routine-switcher-items::-webkit-scrollbar{display:none}
+  #root .routine-chip{flex:0 0 auto;min-width:142px;scroll-snap-align:start}
+  #root .routine-focus-header{padding:15px}
+  #root .routine-exercise{padding:13px!important}
+  #root .routine-positions{gap:8px}
+  #root .routine-exercise-content{gap:13px}
+  #root .routine-insights{padding:16px}
+  #root .forge-tracker-panel{padding:16px!important}
+  #root .forge-tracker-set{padding:9px 7px;gap:6px}
+  #root .forge-tracker-set input{font-size:16px;min-height:40px}
+  #root .forge-tracker-actions{display:grid;grid-template-columns:1fr 2fr}
+  #root .forge-tracker-actions button{width:100%;padding-inline:8px}
+  #root .forge-progress{padding-top:24px!important}
+  #root .forge-progress-panel{padding:17px!important;margin-bottom:12px!important}
+  #root .forge-weekly-panel{padding:18px 14px!important}
+  #root .forge-weekly-panel .forge-progress-panel-head{display:flex;flex-direction:row;align-items:start;justify-content:space-between}
+  #root .forge-weekly-panel .forge-progress-panel-head h2{font-size:17px!important}
+  #root .forge-weekly-panel .forge-progress-panel-head p{display:none}
+  #root .forge-progress-record{min-width:0;text-align:right!important}
+  #root .forge-progress-record small{font-size:9px}
+  #root .forge-progress-record strong{font-size:16px}
+  #root .forge-weekly-summary{margin:20px 0 12px}
+  #root .forge-weekly-summary strong{font-size:31px!important}
+  #root .forge-weekly-days{gap:5px}
+  #root .forge-weekly-day{min-width:0}
+  #root .forge-weekly-day small{font-size:10px}
+  #root .forge-weekly-day span{min-width:0;max-width:100%;aspect-ratio:1/1;height:auto;display:grid;place-items:center}
+  #root .forge-progress-stats{gap:8px}
+  #root .forge-progress-stats>div{padding:12px 9px!important}
+  #root .forge-progress-stats strong{font-size:25px!important}
+  #root .forge-progress-stats small{font-size:9px}
+  #root .forge-insight-grid{gap:9px}
+  #root .forge-insight-card{padding:14px!important}
+  #root .forge-dashboard-split{gap:12px}
+  #root .toolbar{display:flex;flex-wrap:wrap}
+  #root .search-field{flex:1 1 100%}
+  #root .favorites-filter{flex:1 1 100%;min-height:43px}
+  #root .filters{gap:9px}
+  #root .filters label{min-width:0}
+  #root .filters select{width:100%}
+  #root .forge-mobile-nav{padding-bottom:max(5px,env(safe-area-inset-bottom))!important}
+  #root .forge-mobile-nav button{min-height:54px}
+  #root .forge-mobile-nav button[aria-current="page"]{background:#344b3a;border-radius:12px}
+  #root .forge-home-action{margin-inline:17px!important;border-radius:18px!important}
+  #root .forge-home-action h2{line-height:1.01!important;letter-spacing:-.065em!important}
+  #root .forge-home-action h2 em{font-style:normal!important;color:#b6c9ad}
+  #root .forge-home-action button{border-radius:11px!important;letter-spacing:.025em!important;text-transform:none!important;font-size:14px!important}
+}
+@media(prefers-reduced-motion:reduce){#root *,#root *::before,#root *::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
