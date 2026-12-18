@@ -2187,11 +2187,18 @@ select {
 }
 
 /* Forge: consistent left-aligned page headings */
-.library-hero h1, .library-hero p, .hero h1, .hero p,
-.routine-heading h1, .routine-heading p,
-.routine-title-input, .routine-focus-copy,
-.section-heading h2, .forge-tracker-heading h1,
-.forge-tracker-heading p, .routine-insights-head h2 {
+.library-hero h1,
+.library-hero p,
+.hero h1,
+.hero p,
+.routine-heading h1,
+.routine-heading p,
+.routine-title-input,
+.routine-focus-copy,
+.section-heading h2,
+.forge-tracker-heading h1,
+.forge-tracker-heading p,
+.routine-insights-head h2 {
   text-align: left !important;
   margin-left: 0;
   margin-right: 0;
@@ -2199,188 +2206,942 @@ select {
 }
 
 /* Standalone Forge account screen */
-.forge-auth { min-height: 100vh; background: #242722; color: #ede9dc; position: relative; display: flex; align-items: center; justify-content: center; padding: 28px; box-sizing: border-box; }
-.forge-auth__grid { position: absolute; inset: 0; pointer-events: none; opacity: .18; background-image: linear-gradient(#4c544a 1px, transparent 1px), linear-gradient(90deg, #4c544a 1px, transparent 1px); background-size: 76px 76px; mask-image: linear-gradient(90deg, transparent, black 35%, transparent); }
-.forge-auth__panel { position: relative; width: min(100%, 480px); padding: 38px 0; }
-.forge-auth__top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 60px; }
-.forge-auth__top img { width: 150px; max-height: 42px; object-fit: contain; object-position: left; }
-.forge-auth__top span, .forge-auth__eyebrow, .forge-auth__foot { font: 11px/1.5 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #91a78d; }
-.forge-auth h1 { font-size: clamp(42px, 7vw, 64px); line-height: 1.04; letter-spacing: -2px; margin: 14px 0 18px; text-align: left; font-style: normal; color: #ede9dc; }
-.forge-auth h1 span { color: #91a78d; }
-.forge-auth__panel > p { color: #c0c4b9; line-height: 1.6; margin: 0 0 34px; }
-.forge-auth__form { background: #2b302a; border: 1px solid #4c544a; border-top: 3px solid #c47e68; padding: 27px; display: grid; gap: 16px; border-radius: 4px; }
-.forge-auth__form h2 { font-size: 19px; font-style: normal; text-align: left; margin: 0 0 6px; color: #ede9dc; }
-.forge-auth__form label { display: grid; gap: 8px; color: #d5d2c9; font-size: 12px; letter-spacing: .5px; }
-.forge-auth__form input { width: 100%; box-sizing: border-box; border: 1px solid #596253; border-radius: 4px; background: #222722; color: #ede9dc; padding: 12px 13px; font: inherit; font-size: 15px; }
-.forge-auth__form input:focus { outline: 2px solid #91a78d; outline-offset: 1px; }
-.forge-auth__form small { color: #b9bcaf; line-height: 1.5; }
-.forge-auth__form button { display: flex; justify-content: space-between; align-items: center; border: 0; border-radius: 4px; background: #91a78d; color: #242722; padding: 14px 16px; font-size: 14px; font-weight: 700; cursor: pointer; }
-.forge-auth__form button:disabled { opacity: .6; cursor: wait; }
-.forge-auth__error { color: #f1b8a5; font-size: 13px; }
-.forge-auth__foot { margin-top: 35px; color: #8c9487; }
-.forge-signout { background: transparent; border: 1px solid #596253; color: #d5d2c9; border-radius: 4px; cursor: pointer; padding: 5px 9px; margin-left: 10px; font-size: 11px; }
-@media(max-width: 550px) { .forge-auth__top { padding-bottom: 45px; } .forge-auth__top span { font-size: 9px; } .forge-auth__form { padding: 20px; } }
+.forge-auth {
+  min-height: 100vh;
+  background: #242722;
+  color: #ede9dc;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  box-sizing: border-box;
+}
+.forge-auth__grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.18;
+  background-image:
+    linear-gradient(#4c544a 1px, transparent 1px),
+    linear-gradient(90deg, #4c544a 1px, transparent 1px);
+  background-size: 76px 76px;
+  mask-image: linear-gradient(90deg, transparent, black 35%, transparent);
+}
+.forge-auth__panel {
+  position: relative;
+  width: min(100%, 480px);
+  padding: 38px 0;
+}
+.forge-auth__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 60px;
+}
+.forge-auth__top img {
+  width: 150px;
+  max-height: 42px;
+  object-fit: contain;
+  object-position: left;
+}
+.forge-auth__top span,
+.forge-auth__eyebrow,
+.forge-auth__foot {
+  font:
+    11px/1.5 ui-monospace,
+    Consolas,
+    monospace;
+  letter-spacing: 1.5px;
+  color: #91a78d;
+}
+.forge-auth h1 {
+  font-size: clamp(42px, 7vw, 64px);
+  line-height: 1.04;
+  letter-spacing: -2px;
+  margin: 14px 0 18px;
+  text-align: left;
+  font-style: normal;
+  color: #ede9dc;
+}
+.forge-auth h1 span {
+  color: #91a78d;
+}
+.forge-auth__panel > p {
+  color: #c0c4b9;
+  line-height: 1.6;
+  margin: 0 0 34px;
+}
+.forge-auth__form {
+  background: #2b302a;
+  border: 1px solid #4c544a;
+  border-top: 3px solid #c47e68;
+  padding: 27px;
+  display: grid;
+  gap: 16px;
+  border-radius: 4px;
+}
+.forge-auth__form h2 {
+  font-size: 19px;
+  font-style: normal;
+  text-align: left;
+  margin: 0 0 6px;
+  color: #ede9dc;
+}
+.forge-auth__form label {
+  display: grid;
+  gap: 8px;
+  color: #d5d2c9;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+}
+.forge-auth__form input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #596253;
+  border-radius: 4px;
+  background: #222722;
+  color: #ede9dc;
+  padding: 12px 13px;
+  font: inherit;
+  font-size: 15px;
+}
+.forge-auth__form input:focus {
+  outline: 2px solid #91a78d;
+  outline-offset: 1px;
+}
+.forge-auth__form small {
+  color: #b9bcaf;
+  line-height: 1.5;
+}
+.forge-auth__form button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 0;
+  border-radius: 4px;
+  background: #91a78d;
+  color: #242722;
+  padding: 14px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.forge-auth__form button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.forge-auth__error {
+  color: #f1b8a5;
+  font-size: 13px;
+}
+.forge-auth__foot {
+  margin-top: 35px;
+  color: #8c9487;
+}
+.forge-signout {
+  background: transparent;
+  border: 1px solid #596253;
+  color: #d5d2c9;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 5px 9px;
+  margin-left: 10px;
+  font-size: 11px;
+}
+@media (max-width: 550px) {
+  .forge-auth__top {
+    padding-bottom: 45px;
+  }
+  .forge-auth__top span {
+    font-size: 9px;
+  }
+  .forge-auth__form {
+    padding: 20px;
+  }
+}
 
 /* Mobile app shell: navigation remains reachable on every screen. */
-.forge-mobile-nav { display: none; }
-.forge-home-action { margin: 24px clamp(16px, 4vw, 72px) 0; padding: 22px 24px; border: 1px solid #526450; border-radius: 12px; background: linear-gradient(125deg,#334235,#263128); display:flex; justify-content:space-between; align-items:center; gap:20px; }
-.forge-home-action h2 { margin: 5px 0 4px; font-size: 24px; color:#f0ede3; }
-.forge-home-action p { margin:0; color:#c4cbbd; font-size:13px; }
-.forge-home-kicker { font-size:10px; letter-spacing:1.8px; color:#a9c4a0; font-weight:700; }
-.forge-home-action button { border:0; border-radius:8px; background:#b4c9aa; color:#202820; padding:15px 22px; font-size:14px; font-weight:750; white-space:nowrap; }
-.forge-home-action button span { margin-left:12px; }
+.forge-mobile-nav {
+  display: none;
+}
+.forge-home-action {
+  margin: 24px clamp(16px, 4vw, 72px) 0;
+  padding: 22px 24px;
+  border: 1px solid #526450;
+  border-radius: 12px;
+  background: linear-gradient(125deg, #334235, #263128);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+.forge-home-action h2 {
+  margin: 5px 0 4px;
+  font-size: 24px;
+  color: #f0ede3;
+}
+.forge-home-action p {
+  margin: 0;
+  color: #c4cbbd;
+  font-size: 13px;
+}
+.forge-home-kicker {
+  font-size: 10px;
+  letter-spacing: 1.8px;
+  color: #a9c4a0;
+  font-weight: 700;
+}
+.forge-home-action button {
+  border: 0;
+  border-radius: 8px;
+  background: #b4c9aa;
+  color: #202820;
+  padding: 15px 22px;
+  font-size: 14px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.forge-home-action button span {
+  margin-left: 12px;
+}
 @media (max-width: 760px) {
-  html { -webkit-text-size-adjust:100%; }
-  .app-shell { min-width:0; }
-  .main-content { width:100%; min-width:0; padding-bottom:calc(94px + env(safe-area-inset-bottom, 0px)); }
-  .topbar { height:56px; padding:0 17px; }
-  .topbar-right { gap:8px; }
-  .forge-mobile-nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); position:fixed; bottom:0; left:0; right:0; z-index:100; padding:8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); background:rgba(27,32,27,.97); border-top:1px solid #4b594b; box-shadow:0 -8px 30px #0005; }
-  .forge-mobile-nav button { min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:55px; border:0; border-radius:9px; background:transparent; color:#aab8a8; }
-  .forge-mobile-nav button span { font-size:23px; line-height:1; }
-  .forge-mobile-nav button small { font-size:10px; font-weight:650; letter-spacing:.2px; }
-  .forge-mobile-nav button[aria-current="page"] { background:#334235; color:#f1f1e8; }
-  .forge-mobile-nav .forge-mobile-train { color:#b9d1b0; }
-  .forge-mobile-nav .forge-mobile-train[aria-current="page"] { background:#425b43; }
-  .forge-home-action { margin:15px 15px 0; padding:19px; flex-direction:column; align-items:stretch; gap:16px; }
-  .forge-home-action h2 { font-size:23px; }
-  .forge-home-action button { width:100%; min-height:50px; }
-  .forge-progress, .forge-tracker, .routines-page { max-width:100%; min-width:0; }
-  .forge-tracker-set input[type=number] { font-size:16px; }
-  .forge-tracker-start select { font-size:16px; min-height:48px; }
-  .forge-tracker-start .forge-primary { min-height:50px; width:100%; }
-  .forge-tracker-actions .forge-primary, .forge-tracker-actions .forge-secondary { min-height:46px; }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  .app-shell {
+    min-width: 0;
+  }
+  .main-content {
+    width: 100%;
+    min-width: 0;
+    padding-bottom: calc(94px + env(safe-area-inset-bottom, 0px));
+  }
+  .topbar {
+    height: 56px;
+    padding: 0 17px;
+  }
+  .topbar-right {
+    gap: 8px;
+  }
+  .forge-mobile-nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    background: rgba(27, 32, 27, 0.97);
+    border-top: 1px solid #4b594b;
+    box-shadow: 0 -8px 30px #0005;
+  }
+  .forge-mobile-nav button {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 55px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #aab8a8;
+  }
+  .forge-mobile-nav button span {
+    font-size: 23px;
+    line-height: 1;
+  }
+  .forge-mobile-nav button small {
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0.2px;
+  }
+  .forge-mobile-nav button[aria-current="page"] {
+    background: #334235;
+    color: #f1f1e8;
+  }
+  .forge-mobile-nav .forge-mobile-train {
+    color: #b9d1b0;
+  }
+  .forge-mobile-nav .forge-mobile-train[aria-current="page"] {
+    background: #425b43;
+  }
+  .forge-home-action {
+    margin: 15px 15px 0;
+    padding: 19px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+  .forge-home-action h2 {
+    font-size: 23px;
+  }
+  .forge-home-action button {
+    width: 100%;
+    min-height: 50px;
+  }
+  .forge-progress,
+  .forge-tracker,
+  .routines-page {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .forge-tracker-set input[type="number"] {
+    font-size: 16px;
+  }
+  .forge-tracker-start select {
+    font-size: 16px;
+    min-height: 48px;
+  }
+  .forge-tracker-start .forge-primary {
+    min-height: 50px;
+    width: 100%;
+  }
+  .forge-tracker-actions .forge-primary,
+  .forge-tracker-actions .forge-secondary {
+    min-height: 46px;
+  }
 }
 @media (max-width: 380px) {
-  .topbar { padding:0 12px; }
-  .forge-mobile-nav { padding-left:4px; padding-right:4px; }
-  .forge-mobile-nav button small { font-size:9px; }
+  .topbar {
+    padding: 0 12px;
+  }
+  .forge-mobile-nav {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  .forge-mobile-nav button small {
+    font-size: 9px;
+  }
 }
 
 /* Keep quick-start content aligned with the rest of the dashboard. */
-.forge-home-action, .forge-home-action > div { text-align:left; }
-.forge-home-action > div { margin:0; }
+.forge-home-action,
+.forge-home-action > div {
+  text-align: left;
+}
+.forge-home-action > div {
+  margin: 0;
+}
 
 /* Compact account header and iPhone-safe app shell. */
-.forge-account-header { display:flex; justify-content:space-between; align-items:center; }
-.forge-header-account { display:flex; align-items:center; gap:12px; min-width:0; }
-.forge-account-details { display:flex; flex-direction:column; align-items:flex-end; gap:4px; min-width:0; }
-.forge-account-details strong { font-size:13px; color:#f0ede3; font-weight:650; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:210px; }
-.forge-account-details > span { font-size:10px; color:#a9c4a0; letter-spacing:1px; font-weight:650; white-space:nowrap; }
-.forge-account-menu { position:relative; }
-.forge-account-menu-toggle { display:grid; place-items:center; width:36px; height:36px; padding:0; background:transparent; color:#d5d2c9; border:1px solid #526052; border-radius:8px; cursor:pointer; }
-.forge-account-dropdown { position:absolute; right:0; top:calc(100% + 8px); z-index:200; min-width:125px; padding:5px; background:#29312a; border:1px solid #526052; border-radius:8px; box-shadow:0 10px 25px #0008; }
-.forge-account-dropdown button { display:block; width:100%; padding:11px 12px; text-align:left; border:0; border-radius:5px; background:transparent; color:#f0ede3; cursor:pointer; }
-.forge-account-dropdown button:hover { background:#3b493c; }
-.forge-home-action button { display:flex; align-items:center; justify-content:center; gap:10px; }
-.forge-home-action button svg { flex:none; }
-@media (max-width:760px) {
-  .topbar.forge-account-header { box-sizing:border-box; height:auto; min-height:60px; padding:12px 16px; gap:12px; }
-  .forge-header-brand { font-size:12px; letter-spacing:2px; }
-  .forge-account-details strong { max-width:180px; font-size:13px; }
-  .forge-account-details > span { font-size:10px; }
-  .main-content { padding-bottom:calc(124px + env(safe-area-inset-bottom, 0px)); }
-  .forge-mobile-nav { padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px)); }
-  .forge-home-action { margin-top:20px; }
+.forge-account-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
-@media (max-width:390px) {
-  .forge-account-details strong { max-width:140px; }
+.forge-header-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.forge-account-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 0;
+}
+.forge-account-details strong {
+  font-size: 13px;
+  color: #f0ede3;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 210px;
+}
+.forge-account-details > span {
+  font-size: 10px;
+  color: #a9c4a0;
+  letter-spacing: 1px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.forge-account-menu {
+  position: relative;
+}
+.forge-account-menu-toggle {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: transparent;
+  color: #d5d2c9;
+  border: 1px solid #526052;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.forge-account-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 200;
+  min-width: 125px;
+  padding: 5px;
+  background: #29312a;
+  border: 1px solid #526052;
+  border-radius: 8px;
+  box-shadow: 0 10px 25px #0008;
+}
+.forge-account-dropdown button {
+  display: block;
+  width: 100%;
+  padding: 11px 12px;
+  text-align: left;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #f0ede3;
+  cursor: pointer;
+}
+.forge-account-dropdown button:hover {
+  background: #3b493c;
+}
+.forge-home-action button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.forge-home-action button svg {
+  flex: none;
+}
+@media (max-width: 760px) {
+  .topbar.forge-account-header {
+    box-sizing: border-box;
+    height: auto;
+    min-height: 60px;
+    padding: 12px 16px;
+    gap: 12px;
+  }
+  .forge-header-brand {
+    font-size: 12px;
+    letter-spacing: 2px;
+  }
+  .forge-account-details strong {
+    max-width: 180px;
+    font-size: 13px;
+  }
+  .forge-account-details > span {
+    font-size: 10px;
+  }
+  .main-content {
+    padding-bottom: calc(124px + env(safe-area-inset-bottom, 0px));
+  }
+  .forge-mobile-nav {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+  .forge-home-action {
+    margin-top: 20px;
+  }
+}
+@media (max-width: 390px) {
+  .forge-account-details strong {
+    max-width: 140px;
+  }
 }
 
 /* Forge mobile refresh: crisp app chrome, intentional hierarchy, no bottom dead zone. */
-.forge-header-mobile-logo { display:none; }
-@media (max-width:760px) {
-  html,body,#root { min-height:100%; }
-  body { background:#20251f; }
-  .app-shell { background:radial-gradient(ellipse 100% 30% at 50% 0%,#2e392f 0%,transparent 80%),#20251f; }
-  .main-content { padding-bottom:calc(70px + env(safe-area-inset-bottom,0px)) !important; }
-  .topbar.forge-account-header { position:relative; z-index:15; height:66px; min-height:66px; padding:8px 17px; margin:0; background:#242b25; border-bottom:1px solid #445345; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; filter:none !important; box-shadow:0 3px 16px #0002; }
-  .forge-header-mobile-logo { display:block; width:94px; max-height:30px; object-fit:contain; object-position:left center; }
-  .forge-header-brand { display:none; }
-  .forge-header-account { gap:9px; }
-  .forge-account-details { gap:4px; }
-  .forge-account-details strong { font-size:12px; max-width:150px; letter-spacing:0; line-height:1.2; color:#f1eee4; filter:none; text-shadow:none; }
-  .forge-account-details>span { font-size:10px; letter-spacing:.04em; color:#b4c8ac; }
-  .forge-account-menu-toggle { width:34px; height:34px; border-radius:10px; background:#2d372f; }
-  .forge-mobile-nav { position:fixed; z-index:120; bottom:0; padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px)) !important; gap:4px; background:#1d241f; border-top:1px solid #4a584a; box-shadow:0 -5px 20px #0003; }
-  .forge-mobile-nav button { min-height:55px; padding:7px 0 5px; gap:4px; border-radius:11px; transition:background .15s,color .15s; }
-  .forge-mobile-nav button svg { width:21px; height:21px; }
-  .forge-mobile-nav button small { font-size:10px; font-weight:650; }
-  .forge-mobile-nav button[aria-current="page"] { background:#34483a; color:#f0ede3; }
-  .forge-mobile-nav .forge-mobile-train { color:#d0a18e; }
-  .forge-mobile-nav .forge-mobile-train[aria-current="page"] { background:#514035; color:#f4d0bb; }
-  .forge-home-action { position:relative; isolation:isolate; margin:16px 16px 0; padding:21px 19px 18px; border-radius:18px; border:1px solid #607561; background:linear-gradient(130deg,#344b3a,#28392e 65%,#28332b); box-shadow:0 10px 28px #0002; gap:14px; overflow:hidden; }
-  .forge-home-action:before { content:""; position:absolute; width:180px; height:180px; right:-60px; top:-100px; border:1px solid #a6bba540; border-radius:50%; box-shadow:0 0 0 35px #a6bba50b,0 0 0 70px #a6bba507; pointer-events:none; }
-  .forge-home-kicker { font-size:10px; letter-spacing:.16em; color:#c0d0b6; }
-  .forge-home-action h2 { font-size:27px; letter-spacing:-.04em; margin:7px 0 4px; }
-  .forge-home-action p { font-size:13px; }
-  .forge-home-action button { min-height:52px; width:100%; border-radius:11px; background:#bfd0b3; font-weight:750; box-shadow:0 4px 0 #1b271d30; }
-  .forge-progress { padding:22px 16px 14px; }
-  .forge-progress > .eyebrow { display:none; }
-  .forge-progress h1 { font-size:27px; letter-spacing:-.035em; margin:0 0 6px; }
-  .forge-progress-intro { margin:0 0 14px; font-size:12px; line-height:1.45; }
-  .forge-progress-panel { padding:17px; border-radius:15px; border-color:#46584a; background:#29352c; margin-bottom:12px; }
-  .forge-progress-panel h2 { font-size:18px; letter-spacing:-.025em; }
-  .forge-progress-panel-head p,.forge-progress-panel>p { font-size:12px; line-height:1.45; }
-  .forge-weekly-days { gap:5px; margin:14px 0; }
-  .forge-weekly-day span { height:34px; border-radius:9px; }
-  .forge-progress-stats { gap:8px; margin:12px 0; }
-  .forge-progress-stats>div { padding:13px 10px; border-radius:12px; background:#303e33; }
-  .forge-progress-stats strong { font-size:23px; }
-  .forge-insight-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
-  .forge-insight-card { padding:14px; border-radius:13px; gap:7px; }
-  .forge-insight-card strong { font-size:19px; }
-  .forge-insight-card span { font-size:11px; }
-  .forge-insight-grid>.forge-insight-card:last-child:nth-child(odd) { grid-column:1/-1; }
-  .forge-tracker,.routines-page { padding-top:20px; }
-  .forge-tracker-panel { border-radius:13px; }
-  .routine-heading h1 { font-size:30px; }
-  .page-footer { opacity:.35; font-size:9px; padding-bottom:8px; }
-  button, input, select { touch-action:manipulation; }
+.forge-header-mobile-logo {
+  display: none;
 }
-@media(max-width:390px) { .forge-account-details strong { max-width:118px; } .forge-header-mobile-logo { width:82px; } }
+@media (max-width: 760px) {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+  body {
+    background: #20251f;
+  }
+  .app-shell {
+    background:
+      radial-gradient(ellipse 100% 30% at 50% 0%, #2e392f 0%, transparent 80%),
+      #20251f;
+  }
+  .main-content {
+    padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .topbar.forge-account-header {
+    position: relative;
+    z-index: 15;
+    height: 66px;
+    min-height: 66px;
+    padding: 8px 17px;
+    margin: 0;
+    background: #242b25;
+    border-bottom: 1px solid #445345;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    filter: none !important;
+    box-shadow: 0 3px 16px #0002;
+  }
+  .forge-header-mobile-logo {
+    display: block;
+    width: 94px;
+    max-height: 30px;
+    object-fit: contain;
+    object-position: left center;
+  }
+  .forge-header-brand {
+    display: none;
+  }
+  .forge-header-account {
+    gap: 9px;
+  }
+  .forge-account-details {
+    gap: 4px;
+  }
+  .forge-account-details strong {
+    font-size: 12px;
+    max-width: 150px;
+    letter-spacing: 0;
+    line-height: 1.2;
+    color: #f1eee4;
+    filter: none;
+    text-shadow: none;
+  }
+  .forge-account-details > span {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    color: #b4c8ac;
+  }
+  .forge-account-menu-toggle {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: #2d372f;
+  }
+  .forge-mobile-nav {
+    position: fixed;
+    z-index: 120;
+    bottom: 0;
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 4px;
+    background: #1d241f;
+    border-top: 1px solid #4a584a;
+    box-shadow: 0 -5px 20px #0003;
+  }
+  .forge-mobile-nav button {
+    min-height: 55px;
+    padding: 7px 0 5px;
+    gap: 4px;
+    border-radius: 11px;
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+  .forge-mobile-nav button svg {
+    width: 21px;
+    height: 21px;
+  }
+  .forge-mobile-nav button small {
+    font-size: 10px;
+    font-weight: 650;
+  }
+  .forge-mobile-nav button[aria-current="page"] {
+    background: #34483a;
+    color: #f0ede3;
+  }
+  .forge-mobile-nav .forge-mobile-train {
+    color: #d0a18e;
+  }
+  .forge-mobile-nav .forge-mobile-train[aria-current="page"] {
+    background: #514035;
+    color: #f4d0bb;
+  }
+  .forge-home-action {
+    position: relative;
+    isolation: isolate;
+    margin: 16px 16px 0;
+    padding: 21px 19px 18px;
+    border-radius: 18px;
+    border: 1px solid #607561;
+    background: linear-gradient(130deg, #344b3a, #28392e 65%, #28332b);
+    box-shadow: 0 10px 28px #0002;
+    gap: 14px;
+    overflow: hidden;
+  }
+  .forge-home-action:before {
+    content: "";
+    position: absolute;
+    width: 180px;
+    height: 180px;
+    right: -60px;
+    top: -100px;
+    border: 1px solid #a6bba540;
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 35px #a6bba50b,
+      0 0 0 70px #a6bba507;
+    pointer-events: none;
+  }
+  .forge-home-kicker {
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: #c0d0b6;
+  }
+  .forge-home-action h2 {
+    font-size: 27px;
+    letter-spacing: -0.04em;
+    margin: 7px 0 4px;
+  }
+  .forge-home-action p {
+    font-size: 13px;
+  }
+  .forge-home-action button {
+    min-height: 52px;
+    width: 100%;
+    border-radius: 11px;
+    background: #bfd0b3;
+    font-weight: 750;
+    box-shadow: 0 4px 0 #1b271d30;
+  }
+  .forge-progress {
+    padding: 22px 16px 14px;
+  }
+  .forge-progress > .eyebrow {
+    display: none;
+  }
+  .forge-progress h1 {
+    font-size: 27px;
+    letter-spacing: -0.035em;
+    margin: 0 0 6px;
+  }
+  .forge-progress-intro {
+    margin: 0 0 14px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .forge-progress-panel {
+    padding: 17px;
+    border-radius: 15px;
+    border-color: #46584a;
+    background: #29352c;
+    margin-bottom: 12px;
+  }
+  .forge-progress-panel h2 {
+    font-size: 18px;
+    letter-spacing: -0.025em;
+  }
+  .forge-progress-panel-head p,
+  .forge-progress-panel > p {
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .forge-weekly-days {
+    gap: 5px;
+    margin: 14px 0;
+  }
+  .forge-weekly-day span {
+    height: 34px;
+    border-radius: 9px;
+  }
+  .forge-progress-stats {
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .forge-progress-stats > div {
+    padding: 13px 10px;
+    border-radius: 12px;
+    background: #303e33;
+  }
+  .forge-progress-stats strong {
+    font-size: 23px;
+  }
+  .forge-insight-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .forge-insight-card {
+    padding: 14px;
+    border-radius: 13px;
+    gap: 7px;
+  }
+  .forge-insight-card strong {
+    font-size: 19px;
+  }
+  .forge-insight-card span {
+    font-size: 11px;
+  }
+  .forge-insight-grid > .forge-insight-card:last-child:nth-child(odd) {
+    grid-column: 1/-1;
+  }
+  .forge-tracker,
+  .routines-page {
+    padding-top: 20px;
+  }
+  .forge-tracker-panel {
+    border-radius: 13px;
+  }
+  .routine-heading h1 {
+    font-size: 30px;
+  }
+  .page-footer {
+    opacity: 0.35;
+    font-size: 9px;
+    padding-bottom: 8px;
+  }
+  button,
+  input,
+  select {
+    touch-action: manipulation;
+  }
+}
+@media (max-width: 390px) {
+  .forge-account-details strong {
+    max-width: 118px;
+  }
+  .forge-header-mobile-logo {
+    width: 82px;
+  }
+}
 
 /* FORGE // MOBILE SYSTEM 02 — distinctive retro-futurist mobile composition */
-@media(max-width:760px){
-  :root{--forge-cream:#eee9d9;--forge-sage:#afc5a5;--forge-copper:#d58b70}
-  html{scroll-behavior:smooth}
-  body{background:#191e1b}
-  .app-shell{background:#191e1b!important;min-height:100dvh}
-  .main-content{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))!important;background:linear-gradient(90deg,transparent calc(100% - 1px),#7c94721b 100%),repeating-linear-gradient(0deg,transparent 0 79px,#c6d6ba07 80px),#1c231e}
-  .topbar.forge-account-header{height:76px;min-height:76px;padding:12px 18px!important;background:#1d251f!important;border-bottom:1px solid #687b634f;box-shadow:none!important}
-  .forge-header-mobile-logo{width:107px;max-height:36px}
-  .forge-account-details strong{font-size:13px;letter-spacing:.015em;max-width:154px}
-  .forge-account-details>span{font-size:9px;color:#d2a08a;letter-spacing:.09em}
-  .forge-account-menu-toggle{border-radius:50%;width:35px;height:35px;background:#2c352e}
-  .forge-home-action{margin:18px 15px 0!important;padding:27px 22px 20px!important;border-radius:6px 24px 6px 24px!important;border:1px solid #667d66!important;background:linear-gradient(143deg,#344b3c 0%,#27392f 60%,#222e28 100%)!important;box-shadow:0 16px 36px #0005!important;gap:24px!important}
-  .forge-home-action:before{width:240px;height:240px;right:-78px;top:-88px;border-radius:50%;border:1px solid #d6e5c01e;box-shadow:0 0 0 24px #c7d4b909,0 0 0 48px #c7d4b909,0 0 0 72px #c7d4b906!important}
-  .forge-home-action:after{content:'F / 01';position:absolute;right:20px;top:20px;font:10px ui-monospace,monospace;letter-spacing:.18em;color:#d1dcca77}
-  .forge-home-copy{position:relative;z-index:1}
-  .forge-home-kicker{font:10px ui-monospace,monospace!important;letter-spacing:.2em!important;color:#d4b4a2!important}
-  .forge-home-action h2{font-size:clamp(42px,11vw,60px)!important;line-height:.98!important;letter-spacing:-.055em!important;margin:18px 0 13px!important;font-weight:750}
-  .forge-home-action h2 em{font-style:normal;color:#b8cdae}
-  .forge-home-action p{font-size:14px!important;color:#d2dacb!important}
-  .forge-home-micro{display:flex;align-items:center;gap:8px;margin-top:25px;color:#c2d3b9;font:10px ui-monospace,monospace;letter-spacing:.09em}
-  .forge-live-dot{width:6px;height:6px;border-radius:50%;background:#c8dfaf;box-shadow:0 0 0 4px #a5c79d20}
-  .forge-home-separator{color:#d58b70}
-  .forge-home-action button{position:relative;z-index:1;min-height:57px!important;border-radius:4px 14px 4px 14px!important;background:#c3d2b6!important;color:#202b23!important;letter-spacing:.13em;font:700 12px ui-monospace,monospace!important;justify-content:space-between!important;padding:0 20px!important;box-shadow:none!important}
-  .forge-home-action button svg{width:21px;height:21px}
-  .forge-progress{padding:26px 15px 0!important}
-  .forge-progress h1{font-size:34px!important;letter-spacing:-.05em!important}
-  .forge-progress-intro{font-size:12px!important;max-width:31ch;color:#a4b4a3}
-  .forge-progress-panel{position:relative;background:#28332b!important;border:1px solid #4b5e4e!important;border-radius:5px 18px 5px 18px!important;padding:19px 17px!important;box-shadow:inset 3px 0 0 #8da98a22;margin-bottom:13px!important}
-  .forge-progress-panel h2{font-size:18px!important;color:#f0eddf}
-  .forge-progress-stats>div{background:#2b392f!important;border-radius:4px 13px 4px 13px!important;border:1px solid #50614e!important;padding:15px 11px!important}
-  .forge-progress-stats strong{font-size:28px!important;letter-spacing:-.06em;color:#efe9d8}
-  .forge-insight-card{border-radius:4px 15px 4px 15px!important;min-height:104px;box-shadow:inset 0 2px 0 #ffffff0c}
-  .forge-insight-card strong{font-size:23px!important;letter-spacing:-.035em}
-  .forge-weekly-day span{border-radius:3px!important;min-height:40px}
-  .forge-mobile-nav{background:#19211c!important;border-top:1px solid #718b6d55!important;box-shadow:0 -10px 30px #0008!important;padding:8px 8px calc(5px + env(safe-area-inset-bottom,0px))!important}
-  .forge-mobile-nav button{border-radius:3px 12px 3px 12px!important;min-height:53px!important;gap:5px!important}
-  .forge-mobile-nav button[aria-current=page]{background:#394d3e!important;box-shadow:inset 0 2px 0 #c47e68!important}
-  .forge-mobile-nav button svg{width:22px!important;height:22px!important}
-  .forge-mobile-nav button small{font:600 10px ui-monospace,monospace!important;letter-spacing:.02em}
-  .forge-tracker-panel,.routines-page article{border-radius:5px 17px 5px 17px}
-  .forge-tracker-heading,.routine-heading{padding-top:0!important}
-  .page-footer{display:none!important}
+@media (max-width: 760px) {
+  :root {
+    --forge-cream: #eee9d9;
+    --forge-sage: #afc5a5;
+    --forge-copper: #d58b70;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    background: #191e1b;
+  }
+  .app-shell {
+    background: #191e1b !important;
+    min-height: 100dvh;
+  }
+  .main-content {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+    background:
+      linear-gradient(90deg, transparent calc(100% - 1px), #7c94721b 100%),
+      repeating-linear-gradient(0deg, transparent 0 79px, #c6d6ba07 80px),
+      #1c231e;
+  }
+  .topbar.forge-account-header {
+    height: 76px;
+    min-height: 76px;
+    padding: 12px 18px !important;
+    background: #1d251f !important;
+    border-bottom: 1px solid #687b634f;
+    box-shadow: none !important;
+  }
+  .forge-header-mobile-logo {
+    width: 107px;
+    max-height: 36px;
+  }
+  .forge-account-details strong {
+    font-size: 13px;
+    letter-spacing: 0.015em;
+    max-width: 154px;
+  }
+  .forge-account-details > span {
+    font-size: 9px;
+    color: #d2a08a;
+    letter-spacing: 0.09em;
+  }
+  .forge-account-menu-toggle {
+    border-radius: 50%;
+    width: 35px;
+    height: 35px;
+    background: #2c352e;
+  }
+  .forge-home-action {
+    margin: 18px 15px 0 !important;
+    padding: 27px 22px 20px !important;
+    border-radius: 6px 24px 6px 24px !important;
+    border: 1px solid #667d66 !important;
+    background: linear-gradient(
+      143deg,
+      #344b3c 0%,
+      #27392f 60%,
+      #222e28 100%
+    ) !important;
+    box-shadow: 0 16px 36px #0005 !important;
+    gap: 24px !important;
+  }
+  .forge-home-action:before {
+    width: 240px;
+    height: 240px;
+    right: -78px;
+    top: -88px;
+    border-radius: 50%;
+    border: 1px solid #d6e5c01e;
+    box-shadow:
+      0 0 0 24px #c7d4b909,
+      0 0 0 48px #c7d4b909,
+      0 0 0 72px #c7d4b906 !important;
+  }
+  .forge-home-action:after {
+    content: "F / 01";
+    position: absolute;
+    right: 20px;
+    top: 20px;
+    font:
+      10px ui-monospace,
+      monospace;
+    letter-spacing: 0.18em;
+    color: #d1dcca77;
+  }
+  .forge-home-copy {
+    position: relative;
+    z-index: 1;
+  }
+  .forge-home-kicker {
+    font:
+      10px ui-monospace,
+      monospace !important;
+    letter-spacing: 0.2em !important;
+    color: #d4b4a2 !important;
+  }
+  .forge-home-action h2 {
+    font-size: clamp(42px, 11vw, 60px) !important;
+    line-height: 0.98 !important;
+    letter-spacing: -0.055em !important;
+    margin: 18px 0 13px !important;
+    font-weight: 750;
+  }
+  .forge-home-action h2 em {
+    font-style: normal;
+    color: #b8cdae;
+  }
+  .forge-home-action p {
+    font-size: 14px !important;
+    color: #d2dacb !important;
+  }
+  .forge-home-micro {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 25px;
+    color: #c2d3b9;
+    font:
+      10px ui-monospace,
+      monospace;
+    letter-spacing: 0.09em;
+  }
+  .forge-live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #c8dfaf;
+    box-shadow: 0 0 0 4px #a5c79d20;
+  }
+  .forge-home-separator {
+    color: #d58b70;
+  }
+  .forge-home-action button {
+    position: relative;
+    z-index: 1;
+    min-height: 57px !important;
+    border-radius: 4px 14px 4px 14px !important;
+    background: #c3d2b6 !important;
+    color: #202b23 !important;
+    letter-spacing: 0.13em;
+    font:
+      700 12px ui-monospace,
+      monospace !important;
+    justify-content: space-between !important;
+    padding: 0 20px !important;
+    box-shadow: none !important;
+  }
+  .forge-home-action button svg {
+    width: 21px;
+    height: 21px;
+  }
+  .forge-progress {
+    padding: 26px 15px 0 !important;
+  }
+  .forge-progress h1 {
+    font-size: 34px !important;
+    letter-spacing: -0.05em !important;
+  }
+  .forge-progress-intro {
+    font-size: 12px !important;
+    max-width: 31ch;
+    color: #a4b4a3;
+  }
+  .forge-progress-panel {
+    position: relative;
+    background: #28332b !important;
+    border: 1px solid #4b5e4e !important;
+    border-radius: 5px 18px 5px 18px !important;
+    padding: 19px 17px !important;
+    box-shadow: inset 3px 0 0 #8da98a22;
+    margin-bottom: 13px !important;
+  }
+  .forge-progress-panel h2 {
+    font-size: 18px !important;
+    color: #f0eddf;
+  }
+  .forge-progress-stats > div {
+    background: #2b392f !important;
+    border-radius: 4px 13px 4px 13px !important;
+    border: 1px solid #50614e !important;
+    padding: 15px 11px !important;
+  }
+  .forge-progress-stats strong {
+    font-size: 28px !important;
+    letter-spacing: -0.06em;
+    color: #efe9d8;
+  }
+  .forge-insight-card {
+    border-radius: 4px 15px 4px 15px !important;
+    min-height: 104px;
+    box-shadow: inset 0 2px 0 #ffffff0c;
+  }
+  .forge-insight-card strong {
+    font-size: 23px !important;
+    letter-spacing: -0.035em;
+  }
+  .forge-weekly-day span {
+    border-radius: 3px !important;
+    min-height: 40px;
+  }
+  .forge-mobile-nav {
+    background: #19211c !important;
+    border-top: 1px solid #718b6d55 !important;
+    box-shadow: 0 -10px 30px #0008 !important;
+    padding: 8px 8px calc(5px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .forge-mobile-nav button {
+    border-radius: 3px 12px 3px 12px !important;
+    min-height: 53px !important;
+    gap: 5px !important;
+  }
+  .forge-mobile-nav button[aria-current="page"] {
+    background: #394d3e !important;
+    box-shadow: inset 0 2px 0 #c47e68 !important;
+  }
+  .forge-mobile-nav button svg {
+    width: 22px !important;
+    height: 22px !important;
+  }
+  .forge-mobile-nav button small {
+    font:
+      600 10px ui-monospace,
+      monospace !important;
+    letter-spacing: 0.02em;
+  }
+  .forge-tracker-panel,
+  .routines-page article {
+    border-radius: 5px 17px 5px 17px;
+  }
+  .forge-tracker-heading,
+  .routine-heading {
+    padding-top: 0 !important;
+  }
+  .page-footer {
+    display: none !important;
+  }
 }
