@@ -16,7 +16,14 @@ export interface Exercise {
   instructions_en?: string[];
   tips_en?: string[];
   met?: number | null;
-  images?: { flat?: string[] | string | Record<string, string>; equipment?: string[] | string; muscles?: string[] | string };
+  images?: {
+    flat?: string[] | string | Record<string, string>;
+    equipment?: string[] | string;
+    muscles?: string[] | string;
+  };
   equipment?: string[] | string;
 }
-export interface ExerciseDataset { count: number; exercises: Exercise[] }
+export interface ExerciseDataset {
+  count: number;
+  exercises: Exercise[];
+}

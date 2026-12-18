@@ -2,7 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import type { Exercise, ExerciseDataset } from "./types/exercise";
 import "./App.css";
 import "./forge-redesign.css";
-import { capture, hasSavedData, readRemote, restore, writeRemote, SYNC_KEYS } from "./forgeSync";
+import {
+  capture,
+  hasSavedData,
+  readRemote,
+  restore,
+  writeRemote,
+  SYNC_KEYS,
+} from "./forgeSync";
 import { RoutineBuilder } from "./RoutineBuilder";
 import { WorkoutTracker } from "./WorkoutTracker";
 import { ProgressDashboard } from "./ProgressDashboard";
@@ -125,8 +132,14 @@ function MuscleVisual({ muscle }: { muscle: string }) {
 }
 
 function App() {
-const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loading");
-  const [account, setAccount] = useState<{ id: string; name: string; email: string } | null>(null);
+  const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">(
+    "loading",
+  );
+  const [account, setAccount] = useState<{
+    id: string;
+    name: string;
+    email: string;
+  } | null>(null);
   const [setupAvailable, setSetupAvailable] = useState(false);
   const [syncError, setSyncError] = useState("");
   const [syncReady, setSyncReady] = useState(false);
@@ -152,8 +165,10 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
     try {
       const saved = JSON.parse(localStorage.getItem("forge:favorites") || "[]");
       setFavorites(Array.isArray(saved) ? saved : []);
-    } catch { setFavorites([]); }
-    setSyncGeneration(g => g + 1);
+    } catch {
+      setFavorites([]);
+    }
+    setSyncGeneration((g) => g + 1);
     setSyncReady(true);
     setSyncStatus("Synced");
     setSyncError("");
@@ -178,13 +193,27 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
       try {
         await writeRemote(current);
         lastSaved = serialized;
-        if (!stopped) { setSyncStatus("Synced"); setSyncError(""); }
+        if (!stopped) {
+          setSyncStatus("Synced");
+          setSyncError("");
+        }
       } catch {
-        if (!stopped) { setSyncStatus("Not synced"); setSyncError("Changes are only saved in this browser. Check your connection."); }
-      } finally { busy = false; }
+        if (!stopped) {
+          setSyncStatus("Not synced");
+          setSyncError(
+            "Changes are only saved in this browser. Check your connection.",
+          );
+        }
+      } finally {
+        busy = false;
+      }
     };
-    const timer = window.setInterval(() => { void save(); }, 1500);
-    const onVisibility = () => { if (document.visibilityState === "hidden") void save(); };
+    const timer = window.setInterval(() => {
+      void save();
+    }, 1500);
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") void save();
+    };
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       stopped = true;
@@ -200,7 +229,7 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
   const [setupKey, setSetupKey] = useState("");
   useEffect(() => {
     fetch("/api/auth/me", { credentials: "same-origin" })
-      .then(async response => {
+      .then(async (response) => {
         if (!response.ok) throw new Error("Not signed in");
         const data = await response.json();
         if (!data.user?.id) throw new Error("Invalid session");
@@ -210,7 +239,10 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
       })
       .catch(() => {
         setAuth("signed-out");
-        fetch("/api/auth/setup-status").then(r => r.json()).then(data => setSetupAvailable(data.setupAvailable === true)).catch(() => {});
+        fetch("/api/auth/setup-status")
+          .then((r) => r.json())
+          .then((data) => setSetupAvailable(data.setupAvailable === true))
+          .catch(() => {});
       });
   }, []);
   async function submitAuth(event: React.FormEvent<HTMLFormElement>) {
@@ -218,26 +250,45 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
     setAuthBusy(true);
     setAuthError("");
     try {
-      const response = await fetch(`/api/auth/${setupAvailable ? "register" : "login"}`, {
-        method: "POST", credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password, setupKey }),
-      });
+      const response = await fetch(
+        `/api/auth/${setupAvailable ? "register" : "login"}`,
+        {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, email, password, setupKey }),
+        },
+      );
       const data = await response.json();
-      if (!response.ok || !data.user?.id) throw new Error(data.error || "Unable to sign in");
+      if (!response.ok || !data.user?.id)
+        throw new Error(data.error || "Unable to sign in");
       setAccount(data.user);
       await hydrateAccount();
       setPassword("");
       setSetupKey("");
       setAuth("signed-in");
-    } catch (error) { setAuthError(error instanceof Error ? error.message : "Unable to sign in"); }
-    finally { setAuthBusy(false); }
+    } catch (error) {
+      setAuthError(
+        error instanceof Error ? error.message : "Unable to sign in",
+      );
+    } finally {
+      setAuthBusy(false);
+    }
   }
   async function signOut() {
     // Save pending edits before revoking the session.
-    try { if (hasSavedData(capture())) await writeRemote(capture()); }
-    catch { setSyncError("Could not sync changes. Please retry signing out when online."); return; }
-    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+    try {
+      if (hasSavedData(capture())) await writeRemote(capture());
+    } catch {
+      setSyncError(
+        "Could not sync changes. Please retry signing out when online.",
+      );
+      return;
+    }
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "same-origin",
+    });
     for (const key of SYNC_KEYS) localStorage.removeItem(key);
     setSyncReady(false);
     setAccount(null);
@@ -255,8 +306,12 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
   const [favorites, setFavorites] = useState<string[]>(readFavorites);
   const [selected, setSelected] = useState<Exercise | null>(null);
   const [visible, setVisible] = useState(24);
-  const [page, setPage] = useState<"library" | "routines" | "workout" | "progress">("progress");
-  const navigate = (destination: "library" | "routines" | "workout" | "progress") => {
+  const [page, setPage] = useState<
+    "library" | "routines" | "workout" | "progress"
+  >("progress");
+  const navigate = (
+    destination: "library" | "routines" | "workout" | "progress",
+  ) => {
     setPage(destination);
     window.scrollTo({ top: 0, behavior: "instant" });
   };
@@ -267,10 +322,14 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
     if (!syncReady) return;
     const updateGame = () => {
       try {
-        const history = JSON.parse(localStorage.getItem("forge:workout-history:v1") || "[]");
+        const history = JSON.parse(
+          localStorage.getItem("forge:workout-history:v1") || "[]",
+        );
         const stats = gameStats(Array.isArray(history) ? history : []);
         setGame({ level: stats.level, xp: stats.xp });
-      } catch { setGame({ level: 1, xp: 0 }); }
+      } catch {
+        setGame({ level: 1, xp: 0 });
+      }
     };
     updateGame();
     window.addEventListener("focus", updateGame);
@@ -379,29 +438,117 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
     setFavoritesOnly(false);
   };
 
-  if (auth !== "signed-in" || !syncReady) return (
-    <main className="forge-auth">
-      <div className="forge-auth__grid" aria-hidden="true" />
-      <div className="forge-auth__panel">
-        <div className="forge-auth__top"><img src="/forge-logo.svg" alt="Forge" /><span>FULCRUM / TRAINING</span></div>
-        <div className="forge-auth__eyebrow">YOUR TRAINING WORKSPACE</div>
-        <h1>Built to get<br /><span>stronger.</span></h1>
-        <p>Log your sessions. Build consistency. See your progress.</p>
-        {auth === "loading" || (auth === "signed-in" && !syncReady) ? <p>Loading your training data…</p> : (
-          <form className="forge-auth__form" onSubmit={submitAuth}>
-            <h2>{setupAvailable ? "Create your Forge account" : "Sign in to Forge"}</h2>
-            {setupAvailable && <label>Name<input autoComplete="name" value={name} onChange={e => setName(e.target.value)} required maxLength={100} /></label>}
-            <label>Email<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
-            <label>Password<input type="password" autoComplete={setupAvailable ? "new-password" : "current-password"} minLength={setupAvailable ? 8 : undefined} value={password} onChange={e => setPassword(e.target.value)} required /></label>
-            {setupAvailable && <><label>Setup key<input type="password" autoComplete="off" value={setupKey} onChange={e => setSetupKey(e.target.value)} required /></label><small>Use at least 8 characters. Registration closes after the first account.</small></>}
-            {authError && <div className="forge-auth__error" role="alert">{authError}</div>}
-            <button type="submit" disabled={authBusy}>{authBusy ? "Please wait…" : setupAvailable ? "Create account" : "Sign in"}<span>↗</span></button>
-          </form>
-        )}
-        <div className="forge-auth__foot">FORGE / A FULCRUM PROJECT</div>
-      </div>
-    </main>
-  );
+  if (auth !== "signed-in" || !syncReady)
+    return (
+      <main className="forge-auth">
+        <div className="forge-auth__grid" aria-hidden="true" />
+        <div className="forge-auth__panel">
+          <div className="forge-auth__top">
+            <img src="/forge-logo.svg" alt="Forge" />
+            <span>FULCRUM / TRAINING</span>
+          </div>
+          <div className="forge-auth__eyebrow">YOUR TRAINING WORKSPACE</div>
+          <h1>
+            Built to get
+            <br />
+            <span>stronger.</span>
+          </h1>
+          <p>Log your sessions. Build consistency. See your progress.</p>
+          {auth === "loading" || (auth === "signed-in" && !syncReady) ? (
+            <p>Loading your training data…</p>
+          ) : (
+            <form className="forge-auth__form" onSubmit={submitAuth}>
+              <h2>
+                {setupAvailable
+                  ? "Create your Forge account"
+                  : "Sign in to Forge"}
+              </h2>
+              {setupAvailable && (
+                <label>
+                  Name
+                  <input
+                    autoComplete="name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                    maxLength={100}
+                  />
+                </label>
+              )}
+              <label>
+                Email
+                <input
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </label>
+              <label>
+                Password
+                <input
+                  type="password"
+                  autoComplete={
+                    setupAvailable ? "new-password" : "current-password"
+                  }
+                  minLength={setupAvailable ? 8 : undefined}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </label>
+              {setupAvailable && (
+                <>
+                  <label>
+                    Setup key
+                    <input
+                      type="password"
+                      autoComplete="off"
+                      value={setupKey}
+                      onChange={(e) => setSetupKey(e.target.value)}
+                      required
+                    />
+                  </label>
+                  <small>
+                    Use at least 8 characters. Registration closes after the
+                    first account.
+                  </small>
+                </>
+              )}
+              {authError && (
+                <div className="forge-auth__error" role="alert">
+                  {authError}
+                </div>
+              )}
+              <button type="submit" disabled={authBusy}>
+                {authBusy
+                  ? "Please wait…"
+                  : setupAvailable
+                    ? "Create account"
+                    : "Sign in"}
+                <span>
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M7 17 17 7M7 7h10v10" />
+                  </svg>
+                </span>
+              </button>
+            </form>
+          )}
+          <div className="forge-auth__foot">FORGE / A FULCRUM PROJECT</div>
+        </div>
+      </main>
+    );
 
   return (
     <div className="app-shell">
@@ -410,7 +557,11 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
           <img className="brand-logo" src="/forge-logo.svg" alt="Forge" />
         </div>
         <div className="sidebar-section">WORKSPACE</div>
-        <button className={`nav-link ${page === "progress" ? "active" : ""}`} type="button" onClick={() => setPage("progress")}>
+        <button
+          className={`nav-link ${page === "progress" ? "active" : ""}`}
+          type="button"
+          onClick={() => setPage("progress")}
+        >
           <span>▥</span> Progress
         </button>
         <button
@@ -427,10 +578,18 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
         >
           <span>◫</span> My routines
         </button>
-        <button className={`nav-link ${page === "workout" ? "active" : ""}`} type="button" onClick={() => setPage("workout")}>
+        <button
+          className={`nav-link ${page === "workout" ? "active" : ""}`}
+          type="button"
+          onClick={() => setPage("workout")}
+        >
           <span>▷</span> Train
         </button>
-        {syncError && <p role="alert" style={{ color: "#C47E68", padding: "0 12px" }}>{syncError}</p>}
+        {syncError && (
+          <p role="alert" style={{ color: "#C47E68", padding: "0 12px" }}>
+            {syncError}
+          </p>
+        )}
         <div className="sidebar-bottom">
           <div className="status-dot" /> FORGE / {syncStatus.toUpperCase()}{" "}
           <p>Build strength. Track progress.</p>
@@ -438,17 +597,48 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
       </aside>
       <main className="main-content">
         <header className="topbar forge-account-header">
-          <img className="forge-header-mobile-logo" src="/forge-logo.svg" alt="Forge" />
+          <img
+            className="forge-header-mobile-logo"
+            src="/forge-logo.svg"
+            alt="Forge"
+          />
           <div className="forge-header-account">
             <div className="forge-account-details">
               <strong>{account?.name || "Forge"}</strong>
-              <span>LEVEL {game.level} <span aria-hidden="true">·</span> {game.xp.toLocaleString()} XP</span>
+              <span>
+                LEVEL {game.level} <span aria-hidden="true">·</span>{" "}
+                {game.xp.toLocaleString()} XP
+              </span>
             </div>
             <div className="forge-account-menu">
-              <button type="button" className="forge-account-menu-toggle" aria-label="Account options" aria-expanded={accountMenuOpen} onClick={() => setAccountMenuOpen(open => !open)}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+              <button
+                type="button"
+                className="forge-account-menu-toggle"
+                aria-label="Account options"
+                aria-expanded={accountMenuOpen}
+                onClick={() => setAccountMenuOpen((open) => !open)}
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="5" r="1" />
+                  <circle cx="12" cy="12" r="1" />
+                  <circle cx="12" cy="19" r="1" />
+                </svg>
               </button>
-              {accountMenuOpen && <div className="forge-account-dropdown"><button type="button" onClick={signOut}>Sign out</button></div>}
+              {accountMenuOpen && (
+                <div className="forge-account-dropdown">
+                  <button type="button" onClick={signOut}>
+                    Sign out
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </header>
@@ -526,7 +716,20 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
                   </select>
                 </label>
                 <button type="button" className="clear-button" onClick={reset}>
-                  Clear filters ↗
+                  Clear filters{" "}
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M7 17 17 7M7 7h10v10" />
+                  </svg>
                 </button>
               </div>
               {loading ? (
@@ -590,7 +793,22 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
                             <span>
                               {label(exercise.difficulty || "Unspecified")}
                             </span>
-                            <span className="view-detail">DETAILS ↗</span>
+                            <span className="view-detail">
+                              DETAILS{" "}
+                              <svg
+                                width="13"
+                                height="13"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="M7 17 17 7M7 7h10v10" />
+                              </svg>
+                            </span>
                           </div>
                         </button>
                       </article>
@@ -620,23 +838,64 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
           </>
         ) : page === "progress" ? (
           <>
-            {!sessionStorage.getItem("forge:hide-home-hero") && <section className="forge-home-action" aria-label="Quick workout">
-              <div className="forge-home-copy">
-                <div className="forge-hero-topline"><span className="forge-home-kicker">TRAINING / READY</span><span className="forge-hero-status"><span className="forge-live-dot"/> ONLINE</span></div>
-                <h2>Make your<br/><em>next move.</em></h2>
-                <p>Pick up where you left off. The next session is yours.</p>
-                <div className="forge-hero-meter">
-                  <span>LVL {game.level}</span>
-                  <div className="forge-hero-meter-track"><span style={{ width: `${(game.xp % 500) / 5}%` }} /></div>
-                  <span>{game.xp.toLocaleString()} XP</span>
+            {!sessionStorage.getItem("forge:hide-home-hero") && (
+              <section className="forge-home-action" aria-label="Quick workout">
+                <div className="forge-home-copy">
+                  <div className="forge-hero-topline">
+                    <span className="forge-home-kicker">TRAINING / READY</span>
+                    <span className="forge-hero-status">
+                      <span className="forge-live-dot" /> ONLINE
+                    </span>
+                  </div>
+                  <h2>
+                    Make your
+                    <br />
+                    <em>next move.</em>
+                  </h2>
+                  <p>Pick up where you left off. The next session is yours.</p>
+                  <div className="forge-hero-meter">
+                    <span>LVL {game.level}</span>
+                    <div className="forge-hero-meter-track">
+                      <span style={{ width: `${(game.xp % 500) / 5}%` }} />
+                    </div>
+                    <span>{game.xp.toLocaleString()} XP</span>
+                  </div>
                 </div>
-              </div>
-              <button type="button" onClick={() => { sessionStorage.removeItem("forge:hide-home-hero"); navigate("workout"); }}>Begin session <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
-            </section>}
+                <button
+                  type="button"
+                  onClick={() => {
+                    sessionStorage.removeItem("forge:hide-home-hero");
+                    navigate("workout");
+                  }}
+                >
+                  Begin session{" "}
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12h14m-6-6 6 6-6 6" />
+                  </svg>
+                </button>
+              </section>
+            )}
             <ProgressDashboard exercises={exercises} />
           </>
         ) : page === "workout" ? (
-          <WorkoutTracker exercises={exercises} mode="workout" onDone={() => { sessionStorage.setItem("forge:hide-home-hero", "1"); navigate("progress"); }} />
+          <WorkoutTracker
+            exercises={exercises}
+            mode="workout"
+            onDone={() => {
+              sessionStorage.setItem("forge:hide-home-hero", "1");
+              navigate("progress");
+            }}
+          />
         ) : (
           <RoutineBuilder
             exercises={exercises}
@@ -646,10 +905,84 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
         )}
       </main>
       <nav className="forge-mobile-nav" aria-label="Main navigation">
-        <button type="button" aria-current={page === "progress" ? "page" : undefined} onClick={() => navigate("progress")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><small>Home</small></button>
-        <button type="button" aria-current={page === "routines" ? "page" : undefined} onClick={() => navigate("routines")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16M12 9h5M12 13h5"/></svg><small>Routines</small></button>
-        <button type="button" className="forge-mobile-train" aria-current={page === "workout" ? "page" : undefined} onClick={() => navigate("workout")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m8 5 11 7-11 7V5Z"/></svg><small>Train</small></button>
-        <button type="button" aria-current={page === "library" ? "page" : undefined} onClick={() => navigate("library")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><small>Library</small></button>
+        <button
+          type="button"
+          aria-current={page === "progress" ? "page" : undefined}
+          onClick={() => navigate("progress")}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+          <small>Home</small>
+        </button>
+        <button
+          type="button"
+          aria-current={page === "routines" ? "page" : undefined}
+          onClick={() => navigate("routines")}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="4" y="4" width="16" height="16" rx="2" />
+            <path d="M9 4v16M12 9h5M12 13h5" />
+          </svg>
+          <small>Routines</small>
+        </button>
+        <button
+          type="button"
+          className="forge-mobile-train"
+          aria-current={page === "workout" ? "page" : undefined}
+          onClick={() => navigate("workout")}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m8 5 11 7-11 7V5Z" />
+          </svg>
+          <small>Train</small>
+        </button>
+        <button
+          type="button"
+          aria-current={page === "library" ? "page" : undefined}
+          onClick={() => navigate("library")}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m16 16 5 5" />
+          </svg>
+          <small>Library</small>
+        </button>
       </nav>
       {selected && (
         <div
@@ -769,4 +1102,3 @@ const [auth, setAuth] = useState<"loading" | "signed-in" | "signed-out">("loadin
   );
 }
 export default App;
-
