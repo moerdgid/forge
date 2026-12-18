@@ -258,6 +258,20 @@ export function WorkoutTracker({ exercises, onDone }: { exercises: Exercise[]; m
     const routine = routines.find((item) => item.id === selectedRoutine) ?? routines[0];
     if (!routine || !routine.exercises.length) return;
     const session = newSession(routine, lookup);
+    // Mobility first, then strength grouped by equipment, cardio last.
+    const priority = (item: Session["exercises"][number]) => {
+      const ex = lookup.get(item.exerciseId);
+      const name = item.name.toLowerCase();
+      const category = String(ex?.category ?? "").toLowerCase();
+      const equipment = `${[ex?.equipment].flat().join(" ")} ${name}`.toLowerCase();
+      const mobility = /stretch|mobility|warm.?up|foam roll|90\/90|dynamic/.test(name) || /stretch/.test(category);
+      const cardio = /bike|treadmill|running|jog|elliptical|rowing machine|jump rope|cardio/.test(name) || /cardio/.test(category);
+      const equipmentOrder = /barbell/.test(equipment) ? 0 : /dumbbell/.test(equipment) ? 1 : /cable/.test(equipment) ? 2 : /machine/.test(equipment) ? 3 : 4;
+      const compound = /squat|deadlift|press|row|pull.up|chin.up|lunge|dip|clean|snatch|thruster/.test(name);
+      const isolation = /curl|extension|raise|fly|kickback|pushdown|crunch|calf|wrist/.test(name);
+      return mobility ? -100 : cardio ? 100 : equipmentOrder * 10 + (compound ? 0 : isolation ? 2 : 1);
+    };
+    session.exercises.sort((a, b) => priority(a) - priority(b));
     session.exercises.forEach(item => {
       const prior = previousSets(item.exerciseId);
       item.sets.forEach((set, index) => {
@@ -291,8 +305,13 @@ export function WorkoutTracker({ exercises, onDone }: { exercises: Exercise[]; m
       ...previous,
       exercises: previous.exercises.map((exercise, index) => index !== exerciseIndex ? exercise : {
         ...exercise,
-        sets: exercise.sets.map(set => {
-          if (set.id !== setId) return set;
+        sets: exercise.sets.map((set, setIndex) => {
+          if (set.id !== setId) {
+            if ("weight" in patch && setIndex > 0 && !set.touched && !set.weight.trim()) {
+              return { ...set, weight: patch.weight ?? "", completed: false };
+            }
+            return set;
+          }
           const next = { ...set, ...patch, touched: true };
           const hasValue = exercise.type === "reps" ? next.reps.trim() !== "" && (next.weight.trim() !== "" || lookup.get(exercise.exerciseId)?.is_bodyweight === true) : exercise.type === "duration" ? Number(next.seconds) > 0 : Number(next.miles) > 0;
           return { ...next, completed: hasValue };
@@ -349,10 +368,22 @@ export function WorkoutTracker({ exercises, onDone }: { exercises: Exercise[]; m
       <div className="eyebrow">SESSION SAVED</div>
       <h2 id="forge-complete-title">{completedSummary.routineName} complete.</h2>
       <p>Another workout in the books.</p>
-      <div className="forge-complete-stats forge-complete-stats--simple">
-        <div><strong>{completionStreak.currentCount} / {completionStreak.target}</strong><span>Workouts this week</span></div>
-        <div><strong>{Math.max(1, Math.round((new Date(completedSummary.finishedAt || new Date().toISOString()).getTime() - new Date(completedSummary.startedAt).getTime()) / 60000))} min</strong><span>Duration</span></div>
-        <div><strong>+{completedReward?.xp ?? 0}</strong><span>XP earned</span></div>
+      <div className="forge-complete-week">
+        <div className="forge-complete-week-heading"><strong>{completionStreak.currentCount} / {completionStreak.target}</strong><span>workouts this week · {completionStreak.currentCount >= completionStreak.target ? "Goal reached" : "Keep going"}</span></div>
+        <div className="forge-complete-week-days">{(() => {
+          const today = new Date(completedSummary.finishedAt || completedSummary.startedAt);
+          const sunday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay());
+          const activeDates = new Set(history.filter(session => session.finishedAt).map(session => {
+            const date = new Date(session.startedAt);
+            return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+          }));
+          return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((label, index) => {
+            const date = new Date(sunday);
+            date.setDate(sunday.getDate() + index);
+            const completed = activeDates.has(`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`);
+            return <div className="forge-complete-week-day" key={label}><small>{label}</small><span className={completed ? "done" : ""}>{completed ? "✓" : "·"}</span><small>{date.getDate()}</small></div>;
+          });
+        })()}</div>
       </div>
       <section className="forge-complete-section">
         <h3>Muscles trained <small>· coverage points</small></h3>
@@ -360,7 +391,7 @@ export function WorkoutTracker({ exercises, onDone }: { exercises: Exercise[]; m
           const points = sets.direct * 10 + sets.secondary * 4;
           const maxPoints = Math.max(1, ...completion.muscles.map(([, v]) => v.direct * 10 + v.secondary * 4));
           return <div className="forge-muscle-row" key={name}>
-            <div><strong>{name}</strong><small>{points} pts</small></div>
+            <div className="forge-muscle-label"><strong>{name}</strong><small>{points} pts</small></div>
             <div className="forge-muscle-meter"><span style={{ width: `${points / maxPoints * 100}%` }} /></div>
           </div>;
         })}</div> : <p>Muscle coverage unavailable for this session.</p>}
@@ -390,6 +421,7 @@ export function WorkoutTracker({ exercises, onDone }: { exercises: Exercise[]; m
       })()}
       <div className="forge-complete-actions">
         <button className="forge-secondary" onClick={() => { setCompletedSummary(null); onDone?.(); }}>View progress</button>
+        <small className="forge-complete-duration">{Math.max(1, Math.round((new Date(completedSummary.finishedAt || new Date().toISOString()).getTime() - new Date(completedSummary.startedAt).getTime()) / 60000))} min session</small>
       </div>
     </div></div> : !active ? <div className="forge-tracker-panel forge-tracker-start">
       <div className="eyebrow">START A SESSION</div>
@@ -403,7 +435,7 @@ export function WorkoutTracker({ exercises, onDone }: { exercises: Exercise[]; m
     </div> : <>
       <div className="forge-tracker-panel forge-tracker-session">
         <div><div className="eyebrow">ACTIVE SESSION</div><h2>{active.routineName}</h2><p>Started {new Date(active.startedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</p></div>
-        <div className="forge-tracker-count"><strong>{completedSets} / {totalSets}</strong><span>sets complete</span></div>
+        <div className="forge-session-controls"><div className="forge-tracker-count"><strong>{completedSets} / {totalSets}</strong><span>sets complete</span></div><button type="button" className="forge-discard-small" onClick={discardWorkout}>Discard</button></div>
       </div>
       <p className="forge-tracker-note">This week: {streak.currentCount} / 3 workouts · {streak.streak}-week streak. Your workout counts toward the week it started.</p>
       <div className="forge-tracker-progress"><div style={{ width: `${totalSets ? completedSets / totalSets * 100 : 0}%` }} /></div>
@@ -412,11 +444,38 @@ export function WorkoutTracker({ exercises, onDone }: { exercises: Exercise[]; m
           const image = lookup.get(exercise.exerciseId)?.images?.flat;
           const images = image && typeof image === "object" && !Array.isArray(image) ? [...new Set([image.start, image.peak, image.main].filter((path): path is string => Boolean(path)))].slice(0, 2) : [];
           const prior = previousSets(exercise.exerciseId);
+          const planned = routines.find(routine => routine.id === active.routineId)?.exercises.find(item => item.exerciseId === exercise.exerciseId);
+          const formatMuscles = (names?: string[]) => names?.length
+            ? names.map(name => name.replace(/_/g, " ").replace(/\b\w/g, letter => letter.toUpperCase())).join(", ")
+            : null;
           return <article className="forge-tracker-panel" key={`${exercise.exerciseId}-${exerciseIndex}`}>
             <div className="forge-tracker-exercise-heading">
-              <div><div className="eyebrow">EXERCISE {String(exerciseIndex + 1).padStart(2, "0")}</div><h3>{exercise.name}</h3><p>{exercise.sets.filter(set => set.completed).length} of {exercise.sets.length} sets logged</p></div>
+              <div>
+                <div className="eyebrow">EXERCISE {String(exerciseIndex + 1).padStart(2, "0")}</div>
+                <h3>{exercise.name}</h3>
+                <div style={{ marginTop: "4px", fontSize: "11px", color: "#b9c4bc", whiteSpace: "nowrap", letterSpacing: "-0.15px" }}>
+                  <span>{exercise.sets.filter(set => set.completed).length} of {exercise.sets.length} sets logged</span>
+                  {exercise.type === "reps" && /barbell/i.test(`${exercise.name} ${lookup.get(exercise.exerciseId)?.equipment ?? ""}`) && (() => {
+                    const total = Number(exercise.sets.find(set => Number(set.weight) > 0)?.weight || 0);
+                    const bar = 45;
+                    const each = (total - bar) / 2;
+                    return <span style={{ display: "inline", marginLeft: "7px", paddingLeft: "7px", borderLeft: "1px solid #536259", color: "#aeb9af" }}>{total > 0 ? total < bar ? `Below ${bar} lb bar weight` : `${bar} lb bar · ${each.toLocaleString()} lb per side` : `${bar} lb bar · Enter weight for plate load`}</span>;
+                  })()}
+                </div>
+              </div>
               {images.length > 0 && <div className="forge-tracker-illustrations">{images.map((path, index) => <img key={path} src={`/${path.replace(/^\/+/, "")}`} alt={`${exercise.name} position ${index + 1}`} loading="lazy" />)}</div>}
             </div>
+            <details className="forge-exercise-info">
+              <summary aria-label={`Information about ${exercise.name}`} title="Exercise information"><span aria-hidden="true">i</span></summary>
+              <div className="forge-exercise-info-content">
+                <p><strong>Primary:</strong> {formatMuscles(lookup.get(exercise.exerciseId)?.primary_muscles) || "Not listed"}</p>
+                <p><strong>Secondary:</strong> {formatMuscles(lookup.get(exercise.exerciseId)?.secondary_muscles) || "None listed"}</p>
+                <p><strong>Equipment:</strong> {([lookup.get(exercise.exerciseId)?.equipment].flat().filter(Boolean) as string[]).join(", ") || "Not listed"}</p>
+                {lookup.get(exercise.exerciseId)?.description_en && <p>{lookup.get(exercise.exerciseId)?.description_en}</p>}
+                {Boolean(lookup.get(exercise.exerciseId)?.instructions_en?.length) && <ol>{lookup.get(exercise.exerciseId)?.instructions_en?.map((step, index) => <li key={index}>{step}</li>)}</ol>}
+                {Boolean(lookup.get(exercise.exerciseId)?.tips_en?.length) && <div><strong>Tips</strong><ul>{lookup.get(exercise.exerciseId)?.tips_en?.map((tip, index) => <li key={index}>{tip}</li>)}</ul></div>}
+              </div>
+            </details>
             {(() => {
               const advice = progressionFor(exercise.exerciseId, history, routines, new Date(active.startedAt));
               return advice?.status === "increase" ? <div className={`forge-progression-tip ${advice.status}`}>
@@ -427,15 +486,15 @@ export function WorkoutTracker({ exercises, onDone }: { exercises: Exercise[]; m
                 }}>Use {advice.suggested} lb</button>}
               </div> : null;
             })()}
-            {exercise.type === "reps" && /barbell/i.test(`${exercise.name} ${lookup.get(exercise.exerciseId)?.equipment ?? ""}`) && (() => {
-              const total = Number(exercise.sets.find(set => Number(set.weight) > 0)?.weight || 0);
-              const bar = 45;
-              const each = (total - bar) / 2;
-              return <div className="forge-barbell-guide"><strong>BARBELL LOAD</strong><span>{total > 0 ? total < bar ? `Target ${total} lb is below the ${bar} lb bar weight` : `${bar} lb bar + ${each.toLocaleString()} lb per side` : `Enter total weight to see plates per side · ${bar} lb bar`}</span></div>;
-            })()}
             <div className="forge-tracker-sets">
               {exercise.sets.map((set, index) => {
                 const previous = prior[index] ?? prior.at(-1);
+                const recall = exercise.type === "reps"
+                  ? { reps: previous?.reps || planned?.reps.match(/\d+/)?.[0] || "", weight: previous?.weight || planned?.weight || "" }
+                  : exercise.type === "duration"
+                    ? { seconds: previous?.seconds || String(planned?.durationSeconds ?? ""), weight: previous?.weight || planned?.weight || "" }
+                    : { miles: previous?.miles || String(planned?.distanceMiles ?? "") };
+                const canRecall = Object.values(recall).some(value => value !== "");
                 return <div className={`forge-tracker-set ${set.completed ? "is-complete" : ""}`} key={set.id}>
                   <span className="forge-tracker-set-number">{index + 1}</span>
                   {exercise.type === "reps" ? <>
@@ -446,7 +505,7 @@ export function WorkoutTracker({ exercises, onDone }: { exercises: Exercise[]; m
                     <label>SEC<input inputMode="numeric" type="number" min="0" max="59" value={set.seconds === "" ? "" : Number(set.seconds) % 60} placeholder={previous?.seconds ? String(Number(previous.seconds) % 60) : "Sec"} onChange={event => enterSet(exerciseIndex, set.id, { seconds: String(Math.floor(Number(set.seconds || 0) / 60) * 60 + Math.min(59, Math.max(0, Number(event.target.value) || 0))) })} /></label>
                     <label>LB<input inputMode="decimal" type="number" min="0" placeholder={previous?.weight || "Optional"} value={set.weight} onChange={event => enterSet(exerciseIndex, set.id, { weight: event.target.value })} /></label>
                   </> : <label>DISTANCE (MI)<input inputMode="decimal" type="number" min="0" step="any" value={set.miles} placeholder={previous?.miles || "Miles"} onChange={event => enterSet(exerciseIndex, set.id, { miles: event.target.value })} /></label>}
-                  {previous && <button type="button" className="forge-set-use-previous" title="Fill from previous workout" onClick={() => enterSet(exerciseIndex, set.id, exercise.type === "reps" ? { reps: previous.reps, weight: previous.weight } : exercise.type === "duration" ? { seconds: previous.seconds, weight: previous.weight } : { miles: previous.miles })}>↶</button>}
+                  {canRecall && <button type="button" className="forge-set-use-previous" title={previous ? "Recall previous values or routine targets" : "Fill from routine targets"} onClick={() => enterSet(exerciseIndex, set.id, recall)}>↶</button>}
                   <span className="forge-set-status" aria-label={set.completed ? "Logged" : "Not logged"}>{set.completed ? "✓" : ""}</span>
                   <button className="forge-set-remove" title="Remove set" aria-label={`Remove set ${index + 1}`} onClick={() => removeSet(exerciseIndex, set.id)}>×</button>
                 </div>;

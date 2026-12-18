@@ -275,3 +275,43 @@ body,#root{background:#171b1c!important}
 #root .forge-progress-more[open]>summary,#root .forge-progress-history-collapsible[open]>summary{border-bottom:1px solid #47544d}
 #root .forge-progress-more>.forge-insight-grid{padding:12px}
 #root .forge-progress-history-collapsible>.forge-progress-panel{margin:0!important;border:0!important}
+
+/* Workout quality-of-life adjustments */
+#root .forge-session-controls{display:flex;align-items:center;gap:12px}
+#root .forge-discard-small{background:transparent;border:0;color:#9ba49e;font-size:11px;padding:5px 2px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#root .forge-exercise-info{margin:9px 0 12px;border:1px solid #46504b;border-radius:9px;background:#222829;color:#c8d4c9}
+#root .forge-exercise-info>summary{padding:9px 12px;font-size:12px;cursor:pointer}
+#root .forge-exercise-info-content{padding:0 12px 10px;font-size:12px;line-height:1.5}
+#root .forge-exercise-info-content p{margin:6px 0}
+#root .forge-tracker-add{font-size:11px!important;padding:7px 10px!important;min-height:30px!important;width:auto!important;display:inline-flex!important}
+#root .forge-barbell-guide{padding:6px 9px!important;margin:7px 0!important;background:transparent!important;border:0!important;border-left:2px solid #687b71!important;gap:2px!important}
+#root .forge-barbell-guide strong{font-size:9px!important;color:#9cad9e!important}
+#root .forge-barbell-guide span{font-size:11px!important;color:#aab6ae!important}
+
+#root .forge-organize-routine{border:1px solid #526157;background:#2b3332;color:#c8d7c9;border-radius:9px;padding:8px 11px;font-size:12px;cursor:pointer}
+
+/* Compact exercise info trigger, top-right of each workout card */
+#root .forge-tracker-panel:has(> .forge-exercise-info){position:relative}
+#root .forge-exercise-info{position:static!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important}
+#root .forge-exercise-info>summary{position:absolute;right:14px;top:13px;display:grid;place-items:center;width:27px;height:27px;padding:0!important;border:1px solid #63766d;border-radius:50%;color:#b4c5b7;background:#29312f;font:600 13px/1 sans-serif;list-style:none;cursor:pointer;z-index:2}
+#root .forge-exercise-info>summary::-webkit-details-marker{display:none}
+#root .forge-exercise-info>summary::marker{content:""}
+#root .forge-exercise-info[open]>summary{color:#1c2823;background:#bed0b6}
+#root .forge-exercise-info-content{margin-top:10px;padding:12px!important;background:#202727;border:1px solid #43574b;border-radius:10px}
+#root .forge-tracker-exercise-heading{padding-right:34px}
+
+/* Compact post-session weekly calendar */
+.forge-complete-week{padding:15px 14px 12px;border:1px solid #466354;border-radius:12px;background:linear-gradient(125deg,#2c4338,#26352e);margin:14px 0 20px}
+.forge-complete-week-heading{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-bottom:15px}
+.forge-complete-week-heading strong{font-size:21px;color:#e8ece3}
+.forge-complete-week-heading span{font-size:12px;color:#b6c8b9}
+.forge-complete-week-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.forge-complete-week-day{display:flex;align-items:center;flex-direction:column;gap:7px;min-width:0}
+.forge-complete-week-day small{font-size:10px;color:#b6c8b9}
+.forge-complete-week-day>span{width:100%;height:31px;display:grid;place-items:center;border:1px solid #506558;border-radius:5px;color:#87978a;font-size:16px;background:#1f2b26}
+.forge-complete-week-day>span.done{background:#3b5748;color:#d2e8d4;border-color:#8aaa94}
+.forge-complete-actions{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.forge-complete-duration{font-size:12px;color:#aebbb0}
+
+/* Inline plate-load reference, not a separate card */
+#root .forge-barbell-inline{margin:4px 0 9px!important;padding:0!important;border:0!important;background:transparent!important;color:#9caca2!important;font-size:11px!important;line-height:1.4!important;text-align:left!important;letter-spacing:0!important}

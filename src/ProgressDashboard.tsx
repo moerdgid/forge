@@ -59,6 +59,13 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
   const uniqueWorkouts = history.length;
   const exerciseInfo = exercises.find(exercise => exercise.id === chosen);
   const completedSessions = history.filter(s=>s.exercises.some(e=>e.sets.some(x=>x.completed)));
+  const workoutMinutes = (session: Session) => session.finishedAt
+    ? Math.max(1, Math.round((new Date(session.finishedAt).getTime() - new Date(session.startedAt).getTime()) / 60000))
+    : null;
+  const timedSessions = completedSessions.map(workoutMinutes).filter((minutes): minutes is number => minutes !== null);
+  const averageWorkoutMinutes = timedSessions.length
+    ? Math.round(timedSessions.reduce((sum, minutes) => sum + minutes, 0) / timedSessions.length)
+    : null;
   const counts = new Map<string,number>();
   const exerciseCounts = new Map<string,number>();
   const hours = Array.from({length:24},()=>0);
@@ -125,7 +132,7 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
       <div className="forge-progress-stats">
         <div><small>WORKOUTS</small><strong>{uniqueWorkouts}</strong></div>
         <div><small>SETS LOGGED</small><strong>{totalSets}</strong></div>
-        <div><small>EXERCISES TRACKED</small><strong>{names.length}</strong></div>
+        <div><small>AVG SESSION</small><strong>{averageWorkoutMinutes === null ? "—" : `${averageWorkoutMinutes} min`}</strong></div>
       </div>
       <details className="forge-progress-more"><summary>More training insights</summary><div className="forge-insight-grid">
         <div className="forge-insight-card terracotta"><small>FAVORITE ROUTINE</small><strong>{favorite?.[0]||"Not yet"}</strong><span>{favorite?`${favorite[1]} sessions logged`:"Complete a workout to discover it"}</span></div>
@@ -199,7 +206,7 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
             const sets = session.exercises.flatMap(exercise => exercise.sets.filter(set => set.completed));
             return <div className="forge-progress-session" key={session.id}>
               <button type="button" onClick={() => setOpenSession(openSession === session.id ? null : session.id)} aria-expanded={openSession === session.id}>
-                <span><strong>{session.routineName || "Workout"}</strong><small>{new Date(session.startedAt).toLocaleDateString()} · {sets.length} sets · {session.exercises.length} exercises</small></span><span>{openSession === session.id ? "−" : "+"}</span>
+                <span><strong>{session.routineName || "Workout"}</strong><small>{new Date(session.startedAt).toLocaleDateString()} · {sets.length} sets · {session.exercises.length} exercises · {workoutMinutes(session) === null ? "Duration unavailable" : `${workoutMinutes(session)} min`}</small></span><span>{openSession === session.id ? "−" : "+"}</span>
               </button>
               {openSession === session.id && <div className="forge-progress-session-details">{session.exercises.map((exercise, index) => <div key={`${exercise.exerciseId}-${index}`}><strong>{exercise.name}</strong><p>{exercise.sets.filter(set => set.completed).map(set => exercise.type === "reps" ? `${set.reps} reps × ${set.weight || "BW"} lb` : exercise.type === "duration" ? `${set.seconds} sec` : `${set.miles} mi`).join(" · ")}</p></div>)}</div>}
             </div>;
