@@ -1181,3 +1181,20 @@
 .forge-duration-timer { display:flex; align-items:center; gap:7px; flex-wrap:wrap; width:100%; margin:4px 0 8px; }
 .forge-duration-timer strong { font:700 20px ui-monospace, monospace; color:#d4e8b4; min-width:52px; }
 .forge-duration-timer button { border:1px solid #657765; border-radius:7px; background:#334638; color:#eee9d9; padding:7px 10px; font-size:12px; font-weight:600; }
+
+/* Timed exercises: full-width countdown, no overlapping number fields. */
+.forge-tracker-set:has(.forge-duration-timer) { align-items: center; flex-wrap: wrap; }
+.forge-tracker-set:has(.forge-duration-timer) .forge-tracker-set-number { padding-bottom: 0; }
+.forge-duration-timer { flex: 1 1 220px; min-width: 0; width: auto; display: grid; gap: 10px; margin: 0; padding: 10px 12px; border-radius: 8px; background: #202a24; border: 1px solid #4c5d4e; }
+.forge-duration-topline { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #b5c7b4; font-size: 10px; font-weight: 700; letter-spacing: .08em; }
+.forge-duration-topline label { display: flex !important; align-items: center; flex: 0 0 auto !important; gap: 5px !important; font-size: 11px !important; letter-spacing: 0 !important; }
+.forge-duration-topline input[type="number"] { width: 57px; padding: 5px; text-align: right; font-size: 12px; }
+.forge-duration-timer .forge-duration-display { display: block; min-width: 0; text-align: center; font: 700 clamp(27px, 7vw, 40px)/1.15 ui-monospace, Consolas, monospace; color: #d4e8b4; font-variant-numeric: tabular-nums; }
+.forge-duration-track { height: 5px; border-radius: 999px; overflow: hidden; background: #3c4c3f; }
+.forge-duration-track span { display: block; height: 100%; background: #c47e68; transition: width .1s linear; }
+.forge-duration-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.forge-duration-actions button { flex: 1 1 auto; min-height: 38px; cursor: pointer; }
+.forge-duration-actions .forge-duration-primary { background: #bfe0a4; color: #1f2921; border-color: #bfe0a4; }
+.forge-duration-success { color: #bfe0a4; font-weight: 700; font-size: 13px; }
+.forge-duration-timer small { text-align: center; color: #b5c7b4; }
+@media (max-width: 440px) { .forge-tracker-set:has(.forge-duration-timer) { gap: 7px; } .forge-duration-timer { flex-basis: calc(100% - 55px); padding: 10px; } }

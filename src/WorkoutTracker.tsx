@@ -308,61 +308,110 @@ function newSession(routine: Routine, lookup: Map<string, Exercise>): Session {
   };
 }
 
-function DurationTimer({ onSave }: { onSave: (seconds: number) => void }) {
+function DurationTimer({
+  targetSeconds,
+  completed,
+  onSave,
+}: {
+  targetSeconds: number;
+  completed: boolean;
+  onSave: (seconds: number) => void;
+}) {
+  const [target, setTarget] = useState(() => Math.max(1, Math.round(targetSeconds)));
   const [phase, setPhase] = useState<"idle" | "countdown" | "running" | "paused">("idle");
-  const [elapsed, setElapsed] = useState(0);
-  const [count, setCount] = useState(3);
+  const [remainingMs, setRemainingMs] = useState(() => Math.max(1, targetSeconds) * 1000);
+  const [prepCount, setPrepCount] = useState(3);
   const deadline = useRef(0);
-  const startTime = useRef(0);
-  const accumulated = useRef(0);
+  const remainingRef = useRef(Math.max(1, targetSeconds) * 1000);
+  const savedRef = useRef(false);
+
   useEffect(() => {
     if (phase !== "countdown" && phase !== "running") return;
     const tick = () => {
-      const now = Date.now();
+      const ms = Math.max(0, deadline.current - Date.now());
       if (phase === "countdown") {
-        const remaining = Math.ceil((deadline.current - now) / 1000);
-        if (remaining <= 0) {
-          startTime.current = deadline.current;
+        if (ms <= 0) {
+          deadline.current = Date.now() + remainingRef.current;
           setPhase("running");
-          setElapsed(0);
-        } else setCount(remaining);
-      } else setElapsed(Math.max(0, Math.floor((accumulated.current + now - startTime.current) / 1000)));
+        } else setPrepCount(Math.ceil(ms / 1000));
+      } else {
+        remainingRef.current = ms;
+        setRemainingMs(ms);
+        if (ms <= 0 && !savedRef.current) {
+          savedRef.current = true;
+          setPhase("idle");
+          onSave(target);
+        }
+      }
     };
     tick();
     const id = window.setInterval(tick, 100);
     return () => window.clearInterval(id);
-  }, [phase]);
+  }, [phase, target, onSave]);
+
+  const reset = () => {
+    remainingRef.current = target * 1000;
+    setRemainingMs(remainingRef.current);
+    savedRef.current = false;
+    setPhase("idle");
+  };
   const start = () => {
-    accumulated.current = 0;
-    setElapsed(0);
-    setCount(3);
+    savedRef.current = false;
+    remainingRef.current = target * 1000;
+    setRemainingMs(remainingRef.current);
+    setPrepCount(3);
     deadline.current = Date.now() + 3000;
     setPhase("countdown");
   };
   const pause = () => {
-    const total = accumulated.current + Date.now() - startTime.current;
-    accumulated.current = total;
-    setElapsed(Math.floor(total / 1000));
+    const ms = Math.max(0, deadline.current - Date.now());
+    remainingRef.current = ms;
+    setRemainingMs(ms);
     setPhase("paused");
   };
   const resume = () => {
-    startTime.current = Date.now();
+    deadline.current = Date.now() + remainingRef.current;
     setPhase("running");
   };
-  const stop = () => {
-    const total = phase === "running" ? Math.floor((accumulated.current + Date.now() - startTime.current) / 1000) : elapsed;
-    setElapsed(total);
-    setPhase("idle");
-    if (total > 0) onSave(total);
-  };
+  const secondsLeft = Math.ceil(remainingMs / 1000);
+  const format = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   return (
-    <div className="forge-duration-timer" aria-label="Duration timer">
-      <strong aria-live="off">{phase === "countdown" ? String(count) : `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`}</strong>
-      {phase === "idle" ? <button type="button" onClick={start}>Start timer</button> : null}
-      {phase === "countdown" ? <button type="button" onClick={() => setPhase("idle")}>Cancel</button> : null}
-      {phase === "running" ? <button type="button" onClick={pause}>Pause</button> : null}
-      {phase === "paused" ? <button type="button" onClick={resume}>Resume</button> : null}
-      {(phase === "running" || phase === "paused") ? <button type="button" onClick={stop}>Stop & save</button> : null}
+    <div className={`forge-duration-timer ${completed ? "is-logged" : ""}`} aria-label="Duration countdown timer">
+      <div className="forge-duration-topline">
+        <span>COUNTDOWN · TARGET</span>
+        <label>
+          <input
+            type="number"
+            min="1"
+            max="3600"
+            inputMode="numeric"
+            aria-label="Target duration in seconds"
+            value={target}
+            disabled={phase !== "idle" || completed}
+            onChange={(event) => {
+              const next = Math.max(1, Math.min(3600, Number(event.target.value) || 1));
+              setTarget(next);
+              remainingRef.current = next * 1000;
+              setRemainingMs(next * 1000);
+            }}
+          /> sec
+        </label>
+      </div>
+      <strong className="forge-duration-display" aria-live="off">
+        {phase === "countdown" ? prepCount : completed ? "Complete" : format(secondsLeft)}
+      </strong>
+      <div className="forge-duration-track" aria-hidden="true">
+        <span style={{ width: `${completed ? 100 : Math.max(0, (1 - remainingMs / (target * 1000)) * 100)}%` }} />
+      </div>
+      <div className="forge-duration-actions">
+        {completed ? <span className="forge-duration-success">✓ Set logged</span> : null}
+        {!completed && phase === "idle" ? <button type="button" className="forge-duration-primary" onClick={start}>Start countdown</button> : null}
+        {phase === "countdown" ? <button type="button" onClick={reset}>Cancel</button> : null}
+        {phase === "running" ? <button type="button" onClick={pause}>Pause</button> : null}
+        {phase === "paused" ? <button type="button" className="forge-duration-primary" onClick={resume}>Resume</button> : null}
+        {(phase === "running" || phase === "paused") ? <button type="button" onClick={reset}>Reset</button> : null}
+      </div>
+      {phase === "countdown" ? <small>Get ready</small> : null}
     </div>
   );
 }
@@ -1192,94 +1241,11 @@ export function WorkoutTracker({
                               </label>
                             </>
                           ) : exercise.type === "duration" ? (
-                            <>
-                              <DurationTimer onSave={(seconds) => enterSet(exerciseIndex, set.id, { seconds: String(seconds) })} />
-                              <label>
-                                MIN
-                                <input
-                                  inputMode="numeric"
-                                  type="number"
-                                  min="0"
-                                  value={
-                                    set.seconds === ""
-                                      ? ""
-                                      : Math.floor(Number(set.seconds) / 60)
-                                  }
-                                  placeholder={
-                                    previous?.seconds
-                                      ? String(
-                                          Math.floor(
-                                            Number(previous.seconds) / 60,
-                                          ),
-                                        )
-                                      : "Min"
-                                  }
-                                  onChange={(event) =>
-                                    enterSet(exerciseIndex, set.id, {
-                                      seconds: String(
-                                        Math.max(
-                                          0,
-                                          Number(event.target.value) || 0,
-                                        ) *
-                                          60 +
-                                          (Number(set.seconds || 0) % 60),
-                                      ),
-                                    })
-                                  }
-                                />
-                              </label>
-                              <label>
-                                SEC
-                                <input
-                                  inputMode="numeric"
-                                  type="number"
-                                  min="0"
-                                  max="59"
-                                  value={
-                                    set.seconds === ""
-                                      ? ""
-                                      : Number(set.seconds) % 60
-                                  }
-                                  placeholder={
-                                    previous?.seconds
-                                      ? String(Number(previous.seconds) % 60)
-                                      : "Sec"
-                                  }
-                                  onChange={(event) =>
-                                    enterSet(exerciseIndex, set.id, {
-                                      seconds: String(
-                                        Math.floor(
-                                          Number(set.seconds || 0) / 60,
-                                        ) *
-                                          60 +
-                                          Math.min(
-                                            59,
-                                            Math.max(
-                                              0,
-                                              Number(event.target.value) || 0,
-                                            ),
-                                          ),
-                                      ),
-                                    })
-                                  }
-                                />
-                              </label>
-                              <label>
-                                LB
-                                <input
-                                  inputMode="decimal"
-                                  type="number"
-                                  min="0"
-                                  placeholder={previous?.weight || "Optional"}
-                                  value={set.weight}
-                                  onChange={(event) =>
-                                    enterSet(exerciseIndex, set.id, {
-                                      weight: event.target.value,
-                                    })
-                                  }
-                                />
-                              </label>
-                            </>
+                            <DurationTimer
+                              targetSeconds={Math.max(1, Number(planned?.durationSeconds) || Number(previous?.seconds) || 60)}
+                              completed={set.completed}
+                              onSave={(seconds) => enterSet(exerciseIndex, set.id, { seconds: String(seconds) })}
+                            />
                           ) : (
                             <label>
                               DISTANCE (MI)
@@ -1298,7 +1264,7 @@ export function WorkoutTracker({
                               />
                             </label>
                           )}
-                          {canRecall && (
+                          {canRecall && exercise.type !== "duration" && (
                             <button
                               type="button"
                               className="forge-set-use-previous"

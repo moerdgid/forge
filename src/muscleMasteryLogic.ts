@@ -74,7 +74,7 @@ export function calculateMuscleMastery(
   history: GameSession[],
   exercises: Exercise[],
 ): Mastery[] {
-  const catalog = new Map(exercises.map((exercise) => [exercise.id, exercise]));
+  const catalog = new Map((exercises ?? []).map((exercise) => [exercise.id, exercise]));
   const totals = new Map<
     MuscleGroup,
     { xp: number; primarySets: number; secondarySets: number }
@@ -82,19 +82,19 @@ export function calculateMuscleMastery(
   for (const group of MUSCLE_GROUPS)
     totals.set(group, { xp: 0, primarySets: 0, secondarySets: 0 });
 
-  for (const session of history) {
-    for (const entry of session.exercises) {
-      const completedSets = entry.sets.filter((set) => set.completed).length;
+  for (const session of history ?? []) {
+    for (const entry of session.exercises ?? []) {
+      const completedSets = (entry.sets ?? []).filter((set) => set.completed).length;
       if (!completedSets) continue;
       const exercise = catalog.get(entry.exerciseId);
       if (!exercise) continue;
       const primary = new Set(
-        exercise.primary_muscles
+        (exercise.primary_muscles ?? [])
           .map(normalize)
           .filter((group): group is MuscleGroup => Boolean(group)),
       );
       const secondary = new Set(
-        exercise.secondary_muscles
+        (exercise.secondary_muscles ?? [])
           .map(normalize)
           .filter((group): group is MuscleGroup => Boolean(group)),
       );
