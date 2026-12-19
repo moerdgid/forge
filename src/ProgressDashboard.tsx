@@ -1,3 +1,4 @@
+import { safeSessions, safeRoutines } from "./safeWorkoutData";
 import { MuscleMastery } from "./MuscleMastery";
 import { gameStats, weeklyChallenges, levelTitle } from "./gamification";
 import { progressionFor, weeklyStreak } from "./trainingInsights";
@@ -56,10 +57,10 @@ const format = (value: number, type: Result["type"]) =>
 
 export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
   const [history, setHistory] = useState<Session[]>(() =>
-    read("forge:workout-history:v1", []),
+    safeSessions<Session>(read("forge:workout-history:v1", [])),
   );
   const [routines, setRoutines] = useState<Routine[]>(() =>
-    read("forge:routines:v1", []),
+    safeRoutines<Routine>(read("forge:routines:v1", [])),
   );
   const [search, setSearch] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -67,8 +68,8 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
   const [selected, setSelected] = useState("");
   useEffect(() => {
     const refresh = () => {
-      setHistory(read("forge:workout-history:v1", []));
-      setRoutines(read("forge:routines:v1", []));
+      setHistory(safeSessions<Session>(read("forge:workout-history:v1", [])));
+      setRoutines(safeRoutines<Routine>(read("forge:routines:v1", [])));
     };
     window.addEventListener("focus", refresh);
     window.addEventListener("storage", refresh);

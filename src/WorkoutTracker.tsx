@@ -1,3 +1,4 @@
+import { safeSessions, safeRoutines } from "./safeWorkoutData";
 import { gameStats } from "./gamification";
 import { progressionFor, weeklyStreak } from "./trainingInsights";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -307,6 +308,65 @@ function newSession(routine: Routine, lookup: Map<string, Exercise>): Session {
   };
 }
 
+function DurationTimer({ onSave }: { onSave: (seconds: number) => void }) {
+  const [phase, setPhase] = useState<"idle" | "countdown" | "running" | "paused">("idle");
+  const [elapsed, setElapsed] = useState(0);
+  const [count, setCount] = useState(3);
+  const deadline = useRef(0);
+  const startTime = useRef(0);
+  const accumulated = useRef(0);
+  useEffect(() => {
+    if (phase !== "countdown" && phase !== "running") return;
+    const tick = () => {
+      const now = Date.now();
+      if (phase === "countdown") {
+        const remaining = Math.ceil((deadline.current - now) / 1000);
+        if (remaining <= 0) {
+          startTime.current = deadline.current;
+          setPhase("running");
+          setElapsed(0);
+        } else setCount(remaining);
+      } else setElapsed(Math.max(0, Math.floor((accumulated.current + now - startTime.current) / 1000)));
+    };
+    tick();
+    const id = window.setInterval(tick, 100);
+    return () => window.clearInterval(id);
+  }, [phase]);
+  const start = () => {
+    accumulated.current = 0;
+    setElapsed(0);
+    setCount(3);
+    deadline.current = Date.now() + 3000;
+    setPhase("countdown");
+  };
+  const pause = () => {
+    const total = accumulated.current + Date.now() - startTime.current;
+    accumulated.current = total;
+    setElapsed(Math.floor(total / 1000));
+    setPhase("paused");
+  };
+  const resume = () => {
+    startTime.current = Date.now();
+    setPhase("running");
+  };
+  const stop = () => {
+    const total = phase === "running" ? Math.floor((accumulated.current + Date.now() - startTime.current) / 1000) : elapsed;
+    setElapsed(total);
+    setPhase("idle");
+    if (total > 0) onSave(total);
+  };
+  return (
+    <div className="forge-duration-timer" aria-label="Duration timer">
+      <strong aria-live="off">{phase === "countdown" ? String(count) : `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`}</strong>
+      {phase === "idle" ? <button type="button" onClick={start}>Start timer</button> : null}
+      {phase === "countdown" ? <button type="button" onClick={() => setPhase("idle")}>Cancel</button> : null}
+      {phase === "running" ? <button type="button" onClick={pause}>Pause</button> : null}
+      {phase === "paused" ? <button type="button" onClick={resume}>Resume</button> : null}
+      {(phase === "running" || phase === "paused") ? <button type="button" onClick={stop}>Stop & save</button> : null}
+    </div>
+  );
+}
+
 export function WorkoutTracker({
   exercises,
   onDone,
@@ -316,13 +376,13 @@ export function WorkoutTracker({
   onDone?: () => void;
 }) {
   const [routines, setRoutines] = useState<Routine[]>(() =>
-    readStorage(ROUTINES_KEY, []),
+    safeRoutines<Routine>(readStorage(ROUTINES_KEY, [])),
   );
   const [active, setActive] = useState<Session | null>(() =>
-    readStorage(ACTIVE_KEY, null),
+    (() => { const value = readStorage<Session | null>(ACTIVE_KEY, null); return value ? safeSessions<Session>([value])[0] ?? null : null; })(),
   );
   const [history, setHistory] = useState<Session[]>(() =>
-    readStorage(HISTORY_KEY, []),
+    safeSessions<Session>(readStorage(HISTORY_KEY, [])),
   );
   const [selectedRoutine, setSelectedRoutine] = useState("");
   const [showExercisePicker, setShowExercisePicker] = useState(false);
@@ -349,7 +409,7 @@ export function WorkoutTracker({
   );
 
   useEffect(() => {
-    const refresh = () => setRoutines(readStorage(ROUTINES_KEY, []));
+    const refresh = () => setRoutines(safeRoutines<Routine>(readStorage(ROUTINES_KEY, [])));
     window.addEventListener("focus", refresh);
     window.addEventListener("forge:routines-updated", refresh);
     return () => {
@@ -487,22 +547,8 @@ export function WorkoutTracker({
                 ? exercise
                 : {
                     ...exercise,
-                    sets: exercise.sets.map((set, setIndex) => {
-                      if (set.id !== setId) {
-                        if (
-                          "weight" in patch &&
-                          setIndex > 0 &&
-                          !set.touched &&
-                          !set.weight.trim()
-                        ) {
-                          return {
-                            ...set,
-                            weight: patch.weight ?? "",
-                            completed: false,
-                          };
-                        }
-                        return set;
-                      }
+                    sets: exercise.sets.map((set) => {
+                      if (set.id !== setId) return set;
                       const next = { ...set, ...patch, touched: true };
                       const hasValue =
                         exercise.type === "reps"
@@ -1147,6 +1193,7 @@ export function WorkoutTracker({
                             </>
                           ) : exercise.type === "duration" ? (
                             <>
+                              <DurationTimer onSave={(seconds) => enterSet(exerciseIndex, set.id, { seconds: String(seconds) })} />
                               <label>
                                 MIN
                                 <input

@@ -1176,3 +1176,8 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+
+/* Duration timer: inline with each timed set */
+.forge-duration-timer { display:flex; align-items:center; gap:7px; flex-wrap:wrap; width:100%; margin:4px 0 8px; }
+.forge-duration-timer strong { font:700 20px ui-monospace, monospace; color:#d4e8b4; min-width:52px; }
+.forge-duration-timer button { border:1px solid #657765; border-radius:7px; background:#334638; color:#eee9d9; padding:7px 10px; font-size:12px; font-weight:600; }

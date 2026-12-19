@@ -1,3 +1,4 @@
+import { safeSessions } from "./safeWorkoutData";
 import { useEffect, useMemo, useState } from "react";
 import type { Exercise, ExerciseDataset } from "./types/exercise";
 import "./App.css";
@@ -325,7 +326,7 @@ function App() {
         const history = JSON.parse(
           localStorage.getItem("forge:workout-history:v1") || "[]",
         );
-        const stats = gameStats(Array.isArray(history) ? history : []);
+        const stats = gameStats(safeSessions(history));
         setGame({ level: stats.level, xp: stats.xp });
       } catch {
         setGame({ level: 1, xp: 0 });
