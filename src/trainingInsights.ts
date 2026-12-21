@@ -33,6 +33,25 @@ export function weekStart(timestamp: string): string {
   return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
 }
 
+// Dates recorded before Forge existed. These affect consistency only, not XP or exercise stats.
+export const HISTORICAL_DATES_KEY = "forge:historical-workout-dates:v1";
+export const PRE_FORGE_WORKOUT_DATES = [
+  "2026-11-29", "2026-11-30", "2026-12-01", "2026-12-05",
+  "2026-12-07", "2026-12-08", "2026-12-11", "2026-12-15", "2026-12-16",
+] as const;
+
+export function historicalWorkoutDates(): string[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(HISTORICAL_DATES_KEY) || "[]");
+    return Array.isArray(saved)
+      ? [...new Set(saved.filter((date): date is string =>
+          typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+          !Number.isNaN(new Date(`${date}T12:00:00`).getTime())
+        ))]
+      : [];
+  } catch { return []; }
+}
+
 export function weeklyStreak(
   history: TrainingSession[],
   now = new Date(),
@@ -48,6 +67,20 @@ export function weeklyStreak(
     )
       continue;
     const key = weekStart(session.startedAt);
+    weeks.set(key, (weeks.get(key) ?? 0) + 1);
+  }
+  // Count imported dates as activity without creating fictional workout sessions.
+  // Skip dates already represented by an actual workout to avoid double counting.
+  const actualDates = new Set(history.filter((session) =>
+    Number.isFinite(new Date(session.startedAt).getTime()) &&
+    session.exercises.some((exercise) => exercise.sets.some((set) => set.completed))
+  ).map((session) => {
+    const date = new Date(session.startedAt);
+    return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+  }));
+  for (const date of historicalWorkoutDates()) {
+    if (actualDates.has(date)) continue;
+    const key = weekStart(`${date}T12:00:00`);
     weeks.set(key, (weeks.get(key) ?? 0) + 1);
   }
   const current = weekStart(now.toISOString());

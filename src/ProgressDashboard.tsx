@@ -1,7 +1,7 @@
 import { safeSessions, safeRoutines } from "./safeWorkoutData";
 import { MuscleMastery } from "./MuscleMastery";
 import { gameStats, weeklyChallenges, levelTitle } from "./gamification";
-import { progressionFor, weeklyStreak } from "./trainingInsights";
+import { progressionFor, weeklyStreak, historicalWorkoutDates, HISTORICAL_DATES_KEY, PRE_FORGE_WORKOUT_DATES } from "./trainingInsights";
 import { useEffect, useMemo, useState } from "react";
 import type { Exercise } from "./types/exercise";
 import "./ProgressDashboard.css";
@@ -62,6 +62,7 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
   const [routines, setRoutines] = useState<Routine[]>(() =>
     safeRoutines<Routine>(read("forge:routines:v1", [])),
   );
+  const [importedDates, setImportedDates] = useState<string[]>(historicalWorkoutDates);
   const [search, setSearch] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [openSession, setOpenSession] = useState<string | null>(null);
@@ -70,6 +71,7 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
     const refresh = () => {
       setHistory(safeSessions<Session>(read("forge:workout-history:v1", [])));
       setRoutines(safeRoutines<Routine>(read("forge:routines:v1", [])));
+      setImportedDates(historicalWorkoutDates());
     };
     window.addEventListener("focus", refresh);
     window.addEventListener("storage", refresh);
@@ -124,6 +126,11 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
     .map(([id]) => progressionFor(id, history, routines))
     .filter((result) => result?.status === "increase");
   const streak = weeklyStreak(history);
+  const importPreForgeDates = () => {
+    const merged = [...new Set([...historicalWorkoutDates(), ...PRE_FORGE_WORKOUT_DATES])];
+    localStorage.setItem(HISTORICAL_DATES_KEY, JSON.stringify(merged));
+    setImportedDates(merged);
+  };
   const game = gameStats(history);
   const challenges = weeklyChallenges(history);
   const totalSets = results.reduce(
@@ -264,6 +271,11 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
             </strong>
           </div>
         </div>
+        {PRE_FORGE_WORKOUT_DATES.some((date) => !importedDates.includes(date)) && (
+          <button type="button" className="forge-history-import" onClick={importPreForgeDates}>
+            Add my 9 pre-Forge workouts (Nov 29 – Dec 16)
+          </button>
+        )}
         <div className="forge-weekly-summary">
           <strong>
             {streak.currentCount} / {streak.target}
@@ -286,7 +298,8 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
               sunday.getMonth(),
               sunday.getDate() + index,
             );
-            const count = history.filter((session) => {
+            const dateKey = `${day.getFullYear()}-${String(day.getMonth()+1).padStart(2,"0")}-${String(day.getDate()).padStart(2,"0")}`;
+            const actualCount = history.filter((session) => {
               const started = new Date(session.startedAt);
               return (
                 started.getFullYear() === day.getFullYear() &&
@@ -297,6 +310,7 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
                 )
               );
             }).length;
+            const count = actualCount + (actualCount === 0 && importedDates.includes(dateKey) ? 1 : 0);
             return (
               <div className="forge-weekly-day" key={index}>
                 <small>

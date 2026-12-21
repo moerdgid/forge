@@ -5,6 +5,7 @@ export const SYNC_KEYS = [
   "forge:routines:v1",
   "forge:active-workout:v1",
   "forge:workout-history:v1",
+  "forge:historical-workout-dates:v1",
 ] as const;
 export type Snapshot = Record<(typeof SYNC_KEYS)[number], string | null>;
 export function capture(): Snapshot {

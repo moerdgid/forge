@@ -1198,3 +1198,13 @@
 .forge-duration-success { color: #bfe0a4; font-weight: 700; font-size: 13px; }
 .forge-duration-timer small { text-align: center; color: #b5c7b4; }
 @media (max-width: 440px) { .forge-tracker-set:has(.forge-duration-timer) { gap: 7px; } .forge-duration-timer { flex-basis: calc(100% - 55px); padding: 10px; } }
+
+/* Canvas is portaled to document.body so confetti sits above the completion dialog. */
+.forge-confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 1100;
+  pointer-events: none;
+}

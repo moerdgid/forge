@@ -75,7 +75,7 @@ export default {
       try { body = await request.json(); } catch { return json({ error: 'Invalid JSON' }, 400); }
       if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'Invalid snapshot' }, 400);
       const snapshot = body as Record<string, unknown>;
-      const allowed = ['forge:favorites', 'forge:routines:v1', 'forge:active-workout:v1', 'forge:workout-history:v1'];
+      const allowed = ['forge:favorites', 'forge:routines:v1', 'forge:active-workout:v1', 'forge:workout-history:v1', 'forge:historical-workout-dates:v1'];
       if (Object.keys(snapshot).some(k => !allowed.includes(k)) || allowed.some(k => snapshot[k] !== null && typeof snapshot[k] !== 'string' && snapshot[k] !== undefined)) return json({ error: 'Invalid snapshot' }, 400);
       const payload = JSON.stringify(Object.fromEntries(allowed.map(k => [k, snapshot[k] ?? null])));
       if (payload.length > 2000000) return json({ error: 'Data too large' }, 413);

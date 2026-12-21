@@ -675,3 +675,6 @@
   margin-left: 6px;
   vertical-align: middle;
 }
+
+.forge-history-import { margin: 0 0 14px; padding: 9px 13px; border: 1px solid var(--border, #4c544a); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 0.85rem; cursor: pointer; text-align: left; }
+.forge-history-import:hover { border-color: var(--accent, #91a78d); }

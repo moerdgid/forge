@@ -287,19 +287,17 @@ export function RoutineBuilder({
   };
   const organizeRoutine = () => {
     if (!current) return;
-    const score = (item: RoutineExercise) => {
+    const priority = (item: RoutineExercise) => {
       const ex = lookup.get(item.exerciseId);
       const name = (ex?.name_en ?? "").toLowerCase();
       const category = String(ex?.category ?? "").toLowerCase();
-      const equipment =
-        `${[ex?.equipment].flat().join(" ")} ${name}`.toLowerCase();
+      const equipment = `${[ex?.equipment].flat().join(" ")} ${name}`.toLowerCase();
       const mobility =
         /stretch|mobility|warm.?up|foam roll|90\/90|dynamic/.test(name) ||
-        /stretch/.test(category);
+        /stretch|mobility/.test(category);
       const cardio =
-        /bike|treadmill|running|jog|elliptical|rowing machine|jump rope|cardio/.test(
-          name,
-        ) || /cardio/.test(category);
+        /bike|treadmill|running|jog|elliptical|rowing machine|jump rope|cardio/.test(name) ||
+        /cardio/.test(category);
       const equipmentOrder = /barbell/.test(equipment)
         ? 0
         : /dumbbell/.test(equipment)
@@ -309,22 +307,19 @@ export function RoutineBuilder({
             : /machine/.test(equipment)
               ? 3
               : 4;
-      const compound =
-        /squat|deadlift|press|row|pull.up|chin.up|lunge|dip|clean|snatch|thruster/.test(
-          name,
-        );
-      const isolation =
-        /curl|extension|raise|fly|kickback|pushdown|crunch|calf|wrist/.test(
-          name,
-        );
-      return mobility
-        ? -100
-        : cardio
-          ? 100
-          : equipmentOrder * 10 + (compound ? 0 : isolation ? 2 : 1);
+      // Count each muscle group once, including both primary and secondary targets.
+      const groups = ex ? exerciseGroups(ex) : { primary: [], secondary: [] };
+      const muscleCount = groups.primary.length + groups.secondary.length;
+      return { categoryOrder: mobility ? 0 : cardio ? 2 : 1, muscleCount, equipmentOrder };
     };
     update(current.id, {
-      exercises: [...current.exercises].sort((a, b) => score(a) - score(b)),
+      exercises: [...current.exercises].sort((a, b) => {
+        const first = priority(a);
+        const second = priority(b);
+        return first.categoryOrder - second.categoryOrder ||
+          (first.categoryOrder === 1 ? second.muscleCount - first.muscleCount : 0) ||
+          first.equipmentOrder - second.equipmentOrder;
+      }),
     });
   };
   const coverage = useMemo(() => {
