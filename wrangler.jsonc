@@ -9,12 +9,5 @@
       "/api/*"
     ]
   },
-  "main": "worker/src/index.ts",
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "forge-db",
-      "database_id": "9c0dbbb8-0e9c-46b7-b525-991b6b5d30f4"
-    }
-  ]
+  "main": "worker/src/index.ts"
 }
