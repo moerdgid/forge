@@ -1208,3 +1208,32 @@
   z-index: 1100;
   pointer-events: none;
 }
+
+#root .forge-complete-week-day.is-today > span {
+  outline: 2px solid #e9b68c;
+  outline-offset: 2px;
+}
+#root .forge-complete-week-day.is-today > small { color: #e9b68c; font-weight: 700; }
+#root .forge-complete-week-day > span.rescue-day { color: #e9b68c; border-color: #e9b68c; }
+.forge-rescue-offer {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 12px;
+  text-align: left;
+  border: 1px solid #a87a61;
+  border-radius: 8px;
+  background: #312b26;
+}
+#root .forge-rescue-offer > strong, #root .forge-rescue-note { color: #e9b68c; }
+#root .forge-rescue-offer p, #root .forge-session-comparison p {
+  color: #d5d2c9;
+  margin: 0;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.45;
+}
+#root .forge-rescue-offer button { margin: 0; }
+.forge-rescue-note { display: block; margin-top: 8px; font-size: 11px; }
+.forge-session-comparison { display: grid; gap: 5px; margin: 8px 0 13px; text-align: left; }
+.forge-session-comparison small { color: #b6c8b9; font-size: 11px; }

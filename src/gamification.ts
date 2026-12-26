@@ -1,3 +1,5 @@
+import { workoutWeeks, weekStart } from "./trainingInsights";
+
 /** Deterministic rewards derived from completed sessions, never a separate XP balance. */
 export type GameSet = {
   completed: boolean;
@@ -10,6 +12,7 @@ export type GameSession = {
   id: string;
   startedAt: string;
   finishedAt?: string;
+  streakRescueFor?: string;
   exercises: {
     exerciseId: string;
     type: "reps" | "duration" | "distance";
@@ -29,18 +32,6 @@ export type Reward = {
   records: number;
 };
 
-/** Local Sunday-to-Saturday week identifier (workouts count on their start date). */
-const weekStart = (iso: string): string => {
-  const date = new Date(iso);
-  const sunday = new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate() - date.getDay(),
-    12,
-  );
-  return `${sunday.getFullYear()}-${String(sunday.getMonth() + 1).padStart(2, "0")}-${String(sunday.getDate()).padStart(2, "0")}`;
-};
-
 const metric = (
   type: GameSession["exercises"][number]["type"],
   set: GameSet,
@@ -58,6 +49,7 @@ export function calculateRewards(sessions: GameSession[]): Reward[] {
     (a, b) =>
       a.startedAt.localeCompare(b.startedAt) || a.id.localeCompare(b.id),
   );
+  const assignments = workoutWeeks(sessions).sessionWeeks;
   const weeklyCounts = new Map<string, number>();
   const best = new Map<string, number>();
   const weeklySets = new Map<string, number>();
@@ -71,7 +63,7 @@ export function calculateRewards(sessions: GameSession[]): Reward[] {
     );
     const base = completed.length ? 100 : 0;
     const setBonus = Math.min(100, completed.length * 5);
-    const week = weekStart(session.startedAt);
+    const week = assignments.get(session.id) ?? weekStart(session.startedAt);
     const count = (weeklyCounts.get(week) ?? 0) + (completed.length ? 1 : 0);
     weeklyCounts.set(week, count);
     const weeklyBonus = completed.length && count === 3 ? 75 : 0;
@@ -130,6 +122,7 @@ export function gameStats(sessions: GameSession[]) {
   const xp = rewards.reduce((sum, reward) => sum + reward.xp, 0);
   const level = Math.floor(xp / 500) + 1;
   const progress = xp % 500;
+  const assignments = workoutWeeks(sessions).sessionWeeks;
   const qualifiedWeeks = new Map<string, number>();
   for (const session of sessions) {
     if (
@@ -138,7 +131,8 @@ export function gameStats(sessions: GameSession[]) {
       )
     )
       continue;
-    const week = weekStart(session.startedAt);
+    const week = assignments.get(session.id);
+    if (!week) continue;
     qualifiedWeeks.set(week, (qualifiedWeeks.get(week) ?? 0) + 1);
   }
   const valid = [...sessions]
@@ -343,17 +337,9 @@ export function gameStats(sessions: GameSession[]) {
 
 /** Weekly challenges are derived from the same completed sessions used for XP. */
 export function weeklyChallenges(sessions: GameSession[], today = new Date()) {
-  const sunday = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate() - today.getDay(),
-  );
-  const nextSunday = new Date(sunday);
-  nextSunday.setDate(nextSunday.getDate() + 7);
-  const thisWeek = sessions.filter((session) => {
-    const date = new Date(session.startedAt);
-    return date >= sunday && date < nextSunday;
-  });
+  const week = weekStart(today.toISOString());
+  const assignments = workoutWeeks(sessions).sessionWeeks;
+  const thisWeek = sessions.filter(session => assignments.get(session.id) === week);
   const active = thisWeek.filter((session) =>
     session.exercises.some((exercise) =>
       exercise.sets.some((set) => set.completed),

@@ -251,7 +251,7 @@
   text-align: left;
   cursor: pointer;
 }
-.forge-progress-session > button span:first-child {
+.forge-progress-session > button > span:first-child {
   display: grid;
   gap: 5px;
 }
@@ -678,3 +678,39 @@
 
 .forge-history-import { margin: 0 0 14px; padding: 9px 13px; border: 1px solid var(--border, #4c544a); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 0.85rem; cursor: pointer; text-align: left; }
 .forge-history-import:hover { border-color: var(--accent, #91a78d); }
+
+/* Keep today's outline visible on both completed and uncompleted days. */
+#root .forge-weekly-day.is-today > span {
+  outline: 2px solid #e9b68c;
+  outline-offset: 2px;
+}
+#root .forge-weekly-day.is-today > small {
+  color: #e9b68c;
+  font-weight: 700;
+}
+#root .forge-weekly-day > span.rescue-day {
+  color: #e9b68c;
+  border-color: #e9b68c;
+}
+.forge-history-labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+}
+#root .forge-comparison-label {
+  display: inline-block;
+  width: fit-content;
+  padding: 3px 7px;
+  border: 1px solid #64736a;
+  border-radius: 5px;
+  color: #d5d2c9;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+#root .forge-comparison-label.heavier { color: #c9e6b5; border-color: #78916f; }
+#root .forge-comparison-label.lighter { color: #b6c9df; border-color: #718ca9; }
+#root .forge-comparison-label.mixed, #root .forge-comparison-label.rescue { color: #e9b68c; border-color: #a87a61; }
+#root .forge-rescue-result { color: #e9b68c; font-size: 12px; margin-top: 10px; line-height: 1.5; text-align: left; }

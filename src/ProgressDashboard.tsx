@@ -1,7 +1,9 @@
 import { safeSessions, safeRoutines } from "./safeWorkoutData";
 import { MuscleMastery } from "./MuscleMastery";
 import { gameStats, weeklyChallenges, levelTitle } from "./gamification";
-import { progressionFor, weeklyStreak, historicalWorkoutDates, HISTORICAL_DATES_KEY, PRE_FORGE_WORKOUT_DATES } from "./trainingInsights";
+import { progressionFor, weeklyStreak, historicalWorkoutDates, HISTORICAL_DATES_KEY, PRE_FORGE_WORKOUT_DATES, shiftDay, weekStart } from "./trainingInsights";
+import { useCalendarDay } from "./useCalendarDay";
+import { compareSession } from "./sessionComparison";
 import { useEffect, useMemo, useState } from "react";
 import type { Exercise } from "./types/exercise";
 import "./ProgressDashboard.css";
@@ -22,6 +24,7 @@ type SessionExercise = {
 type Session = {
   id: string;
   routineName?: string;
+  streakRescueFor?: string;
   startedAt: string;
   finishedAt?: string;
   exercises: SessionExercise[];
@@ -123,9 +126,12 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
     : 0;
   const max = Math.max(1, ...series.map((item) => item.best));
   const suggestions = names
-    .map(([id]) => progressionFor(id, history, routines))
+    .map(([id]) => progressionFor(id, history, routines, new Date(), exercises.find(exercise => exercise.id === id)))
     .filter((result) => result?.status === "increase");
-  const streak = weeklyStreak(history);
+  const todayKey = useCalendarDay();
+  const now = new Date();
+  const streak = weeklyStreak(history, now, 3, importedDates);
+  const comparisons = useMemo(() => new Map(history.map(session => [session.id, compareSession(session, history)])), [history]);
   const importPreForgeDates = () => {
     const merged = [...new Set([...historicalWorkoutDates(), ...PRE_FORGE_WORKOUT_DATES])];
     localStorage.setItem(HISTORICAL_DATES_KEY, JSON.stringify(merged));
@@ -235,14 +241,9 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
       now.getMonth(),
       now.getDate() - now.getDay() - (7 - i) * 7,
     );
-    const end = new Date(sunday);
-    end.setDate(end.getDate() + 7);
     return {
       label: `W${i + 1}`,
-      value: completedSessions.filter((s) => {
-        const d = new Date(s.startedAt);
-        return d >= sunday && d < end;
-      }).length,
+      value: streak.weeks.get(weekStart(sunday.toISOString())) ?? 0,
     };
   });
   const maxWeek = Math.max(1, ...weekCounts.map((w) => w.value));
@@ -287,40 +288,21 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
         </div>
         <div className="forge-weekly-days">
           {Array.from({ length: 7 }, (_, index) => {
-            const today = new Date();
-            const sunday = new Date(
-              today.getFullYear(),
-              today.getMonth(),
-              today.getDate() - today.getDay(),
-            );
-            const day = new Date(
-              sunday.getFullYear(),
-              sunday.getMonth(),
-              sunday.getDate() + index,
-            );
-            const dateKey = `${day.getFullYear()}-${String(day.getMonth()+1).padStart(2,"0")}-${String(day.getDate()).padStart(2,"0")}`;
-            const actualCount = history.filter((session) => {
-              const started = new Date(session.startedAt);
-              return (
-                started.getFullYear() === day.getFullYear() &&
-                started.getMonth() === day.getMonth() &&
-                started.getDate() === day.getDate() &&
-                session.exercises.some((exercise) =>
-                  exercise.sets.some((set) => set.completed),
-                )
-              );
-            }).length;
-            const count = actualCount + (actualCount === 0 && importedDates.includes(dateKey) ? 1 : 0);
+            const dateKey = shiftDay(streak.current, index);
+            const day = new Date(`${dateKey}T12:00:00`);
+            const count = streak.days.get(dateKey) ?? 0;
+            const isToday = dateKey === todayKey;
+            const rescued = index === 0 && streak.rescuedWeeks.has(shiftDay(dateKey, -7));
             return (
-              <div className="forge-weekly-day" key={index}>
+              <div className={`forge-weekly-day${isToday ? " is-today" : ""}`} key={dateKey} aria-current={isToday ? "date" : undefined}>
                 <small>
                   {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][index]}
                 </small>
                 <span
-                  className={count ? "has-workout" : ""}
-                  title={`${count} workouts`}
+                  className={count ? "has-workout" : rescued ? "rescue-day" : ""}
+                  title={rescued ? "Sunday rescue credited to last week" : `${count} workouts`}
                 >
-                  {count ? "✓" : "·"}
+                  {count ? "✓" : rescued ? "R" : "·"}
                 </span>
                 <small>{day.getDate()}</small>
               </div>
@@ -334,7 +316,9 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
             }}
           />
         </div>
-        <p className="forge-progress-muted"></p>
+        {streak.rescueOffer && <p className="forge-rescue-result"><strong>Streak at risk.</strong> Start a Sunday rescue in Train today to save last week.</p>}
+        {streak.rescuedWeeks.has(shiftDay(streak.current, -7)) && <p className="forge-rescue-result">Sunday rescue saved last week. It does not count toward this week's total.</p>}
+        {now.getDay() === 6 && streak.eligible(streak.current) && <p className="forge-rescue-result">Sunday rescue is available tomorrow if you finish this week at 2 of 3.</p>}
       </div>
 
       <MuscleMastery history={history} exercises={exercises} />
@@ -766,6 +750,8 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
                 const sets = session.exercises.flatMap((exercise) =>
                   exercise.sets.filter((set) => set.completed),
                 );
+                const comparison = comparisons.get(session.id);
+                const rescued = streak.rescues.has(session.id);
                 return (
                   <div className="forge-progress-session" key={session.id}>
                     <button
@@ -779,6 +765,12 @@ export function ProgressDashboard({ exercises }: { exercises: Exercise[] }) {
                     >
                       <span>
                         <strong>{session.routineName || "Workout"}</strong>
+                        {(comparison || rescued) && (
+                          <span className="forge-history-labels">
+                            {comparison && <span className={`forge-comparison-label ${comparison.label.toLowerCase()}`}>{comparison.label}</span>}
+                            {rescued && <span className="forge-comparison-label rescue">Streak rescue</span>}
+                          </span>
+                        )}
                         <small>
                           {new Date(session.startedAt).toLocaleDateString()} ·{" "}
                           {sets.length} sets · {session.exercises.length}{" "}

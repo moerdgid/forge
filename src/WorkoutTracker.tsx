@@ -1,6 +1,8 @@
 import { safeSessions, safeRoutines } from "./safeWorkoutData";
 import { gameStats } from "./gamification";
-import { progressionFor, weeklyStreak } from "./trainingInsights";
+import { progressionFor, weeklyStreak, shiftDay, routineDoneThisWeek } from "./trainingInsights";
+import { useCalendarDay } from "./useCalendarDay";
+import { compareSession } from "./sessionComparison";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Exercise } from "./types/exercise";
@@ -38,6 +40,7 @@ type Session = {
   routineName: string;
   startedAt: string;
   finishedAt?: string;
+  streakRescueFor?: string;
   exercises: SessionExercise[];
 };
 
@@ -439,8 +442,12 @@ export function WorkoutTracker({
   const [completedSummary, setCompletedSummary] = useState<Session | null>(
     null,
   );
+  const todayKey = useCalendarDay();
   const streak = weeklyStreak(history);
-  const completionStreak = weeklyStreak(history);
+  const completionDate = completedSummary ? new Date(completedSummary.finishedAt || completedSummary.startedAt) : new Date();
+  const completionStreak = weeklyStreak(history, completionDate);
+  const completedRescue = completedSummary ? streak.rescues.has(completedSummary.id) : false;
+  const comparison = completedSummary ? compareSession(completedSummary, history) : null;
   const game = gameStats(history);
   const completedReward = completedSummary
     ? game.rewards.find((reward) => reward.sessionId === completedSummary.id)
@@ -496,49 +503,20 @@ export function WorkoutTracker({
     )
     .slice(0, 30);
 
-  function startWorkout() {
+  function startWorkout(rescue = false) {
     const routine =
       routines.find((item) => item.id === selectedRoutine) ?? routines[0];
     if (!routine || !routine.exercises.length) return;
     const session = newSession(routine, lookup);
-    // Mobility first, then strength grouped by equipment, cardio last.
-    const priority = (item: Session["exercises"][number]) => {
-      const ex = lookup.get(item.exerciseId);
-      const name = item.name.toLowerCase();
-      const category = String(ex?.category ?? "").toLowerCase();
-      const equipment =
-        `${[ex?.equipment].flat().join(" ")} ${name}`.toLowerCase();
-      const mobility =
-        /stretch|mobility|warm.?up|foam roll|90\/90|dynamic/.test(name) ||
-        /stretch/.test(category);
-      const cardio =
-        /bike|treadmill|running|jog|elliptical|rowing machine|jump rope|cardio/.test(
-          name,
-        ) || /cardio/.test(category);
-      const equipmentOrder = /barbell/.test(equipment)
-        ? 0
-        : /dumbbell/.test(equipment)
-          ? 1
-          : /cable/.test(equipment)
-            ? 2
-            : /machine/.test(equipment)
-              ? 3
-              : 4;
-      const compound =
-        /squat|deadlift|press|row|pull.up|chin.up|lunge|dip|clean|snatch|thruster/.test(
-          name,
-        );
-      const isolation =
-        /curl|extension|raise|fly|kickback|pushdown|crunch|calf|wrist/.test(
-          name,
-        );
-      return mobility
-        ? -100
-        : cardio
-          ? 100
-          : equipmentOrder * 10 + (compound ? 0 : isolation ? 2 : 1);
-    };
-    session.exercises.sort((a, b) => priority(a) - priority(b));
+    // Keep the saved routine order, including the user's Organize or manual edits.
+    if (rescue) {
+      const offer = weeklyStreak(history, new Date(session.startedAt)).rescueOffer;
+      if (!offer) {
+        window.alert("The Sunday streak rescue is no longer available.");
+        return;
+      }
+      session.streakRescueFor = offer;
+    }
     session.exercises.forEach((item) => {
       const prior = previousSets(item.exerciseId);
       item.sets.forEach((set, index) => {
@@ -706,7 +684,15 @@ export function WorkoutTracker({
             <h2 id="forge-complete-title">
               {completedSummary.routineName} complete.
             </h2>
-            <p>Another workout in the books.</p>
+            {comparison ? (
+              <div className="forge-session-comparison">
+                <strong className={`forge-comparison-label ${comparison.label.toLowerCase()}`}>{comparison.label} session</strong>
+                <p>{comparison.message}</p>
+                <small>{comparison.comparable} comparable {comparison.comparable === 1 ? "exercise" : "exercises"}</small>
+              </div>
+            ) : <p>Another workout in the books.</p>}
+            {completedRescue && <p className="forge-rescue-result"><strong>Streak saved.</strong> Sunday's workout counts toward last week, not this week.</p>}
+            {completedSummary.streakRescueFor && !completedRescue && <p className="forge-rescue-result">Rescue window expired or was already used. This workout counts normally.</p>}
             <div className="forge-complete-week">
               <div className="forge-complete-week-heading">
                 <strong>
@@ -720,43 +706,26 @@ export function WorkoutTracker({
                 </span>
               </div>
               <div className="forge-complete-week-days">
-                {(() => {
-                  const today = new Date(
-                    completedSummary.finishedAt || completedSummary.startedAt,
+                {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((label, index) => {
+                  const key = shiftDay(completionStreak.current, index);
+                  const day = new Date(`${key}T12:00:00`);
+                  const count = completionStreak.days.get(key) ?? 0;
+                  const isToday = key === todayKey;
+                  const rescued = index === 0 && completionStreak.rescuedWeeks.has(shiftDay(key, -7));
+                  return (
+                    <div className={`forge-complete-week-day${isToday ? " is-today" : ""}`} key={key} aria-current={isToday ? "date" : undefined}>
+                      <small>{label}</small>
+                      <span className={count ? "done" : rescued ? "rescue-day" : ""} title={rescued ? "Sunday rescue credited to last week" : `${count} workouts`}>
+                        {count ? "✓" : rescued ? "R" : "·"}
+                      </span>
+                      <small>{day.getDate()}</small>
+                    </div>
                   );
-                  const sunday = new Date(
-                    today.getFullYear(),
-                    today.getMonth(),
-                    today.getDate() - today.getDay(),
-                  );
-                  const activeDates = new Set(
-                    history
-                      .filter((session) => session.finishedAt)
-                      .map((session) => {
-                        const date = new Date(session.startedAt);
-                        return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-                      }),
-                  );
-                  return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(
-                    (label, index) => {
-                      const date = new Date(sunday);
-                      date.setDate(sunday.getDate() + index);
-                      const completed = activeDates.has(
-                        `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`,
-                      );
-                      return (
-                        <div className="forge-complete-week-day" key={label}>
-                          <small>{label}</small>
-                          <span className={completed ? "done" : ""}>
-                            {completed ? "✓" : "·"}
-                          </span>
-                          <small>{date.getDate()}</small>
-                        </div>
-                      );
-                    },
-                  );
-                })()}
+                })}
               </div>
+              {!completedRescue && completionDate.getDay() === 6 && completionStreak.eligible(completionStreak.current) && (
+                <small className="forge-rescue-note">One session short. Sunday rescue is available tomorrow.</small>
+              )}
             </div>
             <section className="forge-complete-section">
               <h3>
@@ -901,19 +870,31 @@ export function WorkoutTracker({
             value={selectedRoutine || routines[0]?.id || ""}
             onChange={(event) => setSelectedRoutine(event.target.value)}
           >
-            {routines.map((routine) => (
-              <option key={routine.id} value={routine.id}>
-                {routine.name} ({routine.exercises.length} exercises)
-              </option>
-            ))}
+            {routines.map((routine) => {
+              const done = routineDoneThisWeek(routine, history, streak.current, streak.sessionWeeks);
+              return (
+                <option key={routine.id} value={routine.id}>
+                  {done ? "✓ " : ""}{routine.name} ({routine.exercises.length} exercises){done ? " · Done this week" : ""}
+                </option>
+              );
+            })}
           </select>
           <button
             className="forge-primary"
             disabled={!routines.some((routine) => routine.exercises.length > 0)}
-            onClick={startWorkout}
+            onClick={() => startWorkout()}
           >
             Start workout
           </button>
+          {streak.rescueOffer && (
+            <div className="forge-rescue-offer">
+              <strong>Sunday streak rescue</strong>
+              <p>Last week ended at 2 of 3 workouts. Start and finish this session today to save that week. It will not count toward this week's total.</p>
+              <button type="button" className="forge-secondary" disabled={!routines.some(routine => routine.exercises.length > 0)} onClick={() => startWorkout(true)}>
+                Start rescue workout
+              </button>
+            </div>
+          )}
           {!routines.length && (
             <p>Create a saved routine in My routines first.</p>
           )}
@@ -950,7 +931,9 @@ export function WorkoutTracker({
           </div>
           <p className="forge-tracker-note">
             This week: {streak.currentCount} / 3 workouts · {streak.streak}-week
-            streak. Your workout counts toward the week it started.
+            streak. {active.streakRescueFor
+              ? "Rescue session: finish on the same Sunday to credit last week."
+              : "Your workout counts toward the week it started."}
           </p>
           <div className="forge-tracker-progress">
             <div
@@ -1122,6 +1105,7 @@ export function WorkoutTracker({
                       history,
                       routines,
                       new Date(active.startedAt),
+                      lookup.get(exercise.exerciseId),
                     );
                     return advice?.status === "increase" ? (
                       <div className={`forge-progression-tip ${advice.status}`}>

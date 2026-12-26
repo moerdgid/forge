@@ -14,6 +14,8 @@ export type TrainingExercise = {
 export type TrainingSession = {
   id: string;
   routineName?: string;
+  routineId?: string;
+  streakRescueFor?: string;
   startedAt: string;
   finishedAt?: string;
   exercises: TrainingExercise[];
@@ -22,15 +24,18 @@ export type PlannedRoutine = {
   exercises: { exerciseId: string; reps: string; weight: string }[];
 };
 
-// The workout belongs to the local calendar date when it STARTED, even if it ends after midnight.
+// Calendar keys use local time, including across daylight saving changes.
+export function localDay(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+export function shiftDay(day: string, amount: number): string {
+  const date = new Date(`${day}T12:00:00`);
+  date.setDate(date.getDate() + amount);
+  return localDay(date);
+}
 export function weekStart(timestamp: string): string {
   const date = new Date(timestamp);
-  const day = new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate() - date.getDay(),
-  );
-  return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+  return shiftDay(localDay(date), -date.getDay());
 }
 
 // Dates recorded before Forge existed. These affect consistency only, not XP or exercise stats.
@@ -52,50 +57,96 @@ export function historicalWorkoutDates(): string[] {
   } catch { return []; }
 }
 
-export function weeklyStreak(
-  history: TrainingSession[],
-  now = new Date(),
-  target = 3,
-) {
+type WeeklySession = {
+  id: string;
+  startedAt: string;
+  finishedAt?: string;
+  streakRescueFor?: string;
+  exercises: { sets: { completed: boolean }[] }[];
+};
+
+export function hasCompletedSets(session: WeeklySession): boolean {
+  return session.exercises.some(exercise => exercise.sets.some(set => set.completed));
+}
+
+/** One shared week ledger. A valid Sunday rescue receives exactly one credit, in the previous week. */
+export function workoutWeeks(history: WeeklySession[], imported = historicalWorkoutDates()) {
   const weeks = new Map<string, number>();
-  for (const session of history) {
-    if (!Number.isFinite(new Date(session.startedAt).getTime())) continue;
-    if (
-      !session.exercises.some((exercise) =>
-        exercise.sets.some((set) => set.completed),
-      )
-    )
-      continue;
-    const key = weekStart(session.startedAt);
-    weeks.set(key, (weeks.get(key) ?? 0) + 1);
+  const days = new Map<string, number>();
+  const sessionWeeks = new Map<string, string>();
+  const rescues = new Map<string, string>(); // session ID -> week rescued
+  const rescuedWeeks = new Set<string>();
+  const valid = history.filter(session =>
+    Number.isFinite(Date.parse(session.startedAt)) && hasCompletedSets(session)
+  ).sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id.localeCompare(b.id));
+  const actualDates = new Set(valid.map(session => localDay(new Date(session.startedAt))));
+  const add = (map: Map<string, number>, key: string) => map.set(key, (map.get(key) ?? 0) + 1);
+  for (const date of new Set(imported)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(`${date}T12:00:00`)) || actualDates.has(date)) continue;
+    add(days, date);
+    add(weeks, weekStart(`${date}T12:00:00`));
   }
-  // Count imported dates as activity without creating fictional workout sessions.
-  // Skip dates already represented by an actual workout to avoid double counting.
-  const actualDates = new Set(history.filter((session) =>
-    Number.isFinite(new Date(session.startedAt).getTime()) &&
-    session.exercises.some((exercise) => exercise.sets.some((set) => set.completed))
-  ).map((session) => {
-    const date = new Date(session.startedAt);
-    return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
-  }));
-  for (const date of historicalWorkoutDates()) {
-    if (actualDates.has(date)) continue;
-    const key = weekStart(`${date}T12:00:00`);
-    weeks.set(key, (weeks.get(key) ?? 0) + 1);
+  const eligible = (priorWeek: string) =>
+    weeks.get(priorWeek) === 2 &&
+    (days.get(shiftDay(priorWeek, 6)) ?? 0) > 0 &&
+    !rescuedWeeks.has(priorWeek);
+
+  for (const session of valid) {
+    if (sessionWeeks.has(session.id)) continue;
+    const start = new Date(session.startedAt);
+    const date = localDay(start);
+    const normalWeek = weekStart(session.startedAt);
+    const previous = shiftDay(normalWeek, -7);
+    const finish = session.finishedAt ? new Date(session.finishedAt) : null;
+    const rescued = session.streakRescueFor === previous &&
+      start.getDay() === 0 && finish !== null &&
+      Number.isFinite(finish.getTime()) && finish.getTime() >= start.getTime() &&
+      localDay(finish) === date && eligible(previous);
+    const creditedWeek = rescued ? previous : normalWeek;
+    sessionWeeks.set(session.id, creditedWeek);
+    add(weeks, creditedWeek);
+    if (rescued) {
+      rescues.set(session.id, previous);
+      rescuedWeeks.add(previous);
+    } else {
+      add(days, date);
+    }
   }
+  return { weeks, days, sessionWeeks, rescues, rescuedWeeks, eligible };
+}
+
+export function weeklyStreak(history: WeeklySession[], now = new Date(), target = 3, imported = historicalWorkoutDates()) {
+  const ledger = workoutWeeks(history, imported);
   const current = weekStart(now.toISOString());
-  const currentCount = weeks.get(current) ?? 0;
-  let cursor = new Date(`${current}T12:00:00`);
-  // The current week is still in progress; do not break the streak prematurely.
-  if (currentCount < target) cursor.setDate(cursor.getDate() - 7);
+  const previous = shiftDay(current, -7);
+  const currentCount = ledger.weeks.get(current) ?? 0;
+  const rescueOffer = target === 3 && now.getDay() === 0 && ledger.eligible(previous) ? previous : null;
+  // The current week is in progress. During a Sunday rescue window, keep the
+  // earlier streak visible as at risk, without counting the missed week yet.
+  let cursor = currentCount >= target ? current : previous;
+  if (rescueOffer && cursor === previous) cursor = shiftDay(previous, -7);
   let streak = 0;
-  while (streak < 520) {
-    const key = weekStart(cursor.toISOString());
-    if ((weeks.get(key) ?? 0) < target) break;
+  while (streak < 520 && (ledger.weeks.get(cursor) ?? 0) >= target) {
     streak++;
-    cursor.setDate(cursor.getDate() - 7);
+    cursor = shiftDay(cursor, -7);
   }
-  return { streak, currentCount, target, weeks, current };
+  return { ...ledger, streak, currentCount, target, current, rescueOffer };
+}
+
+export function routineDoneThisWeek(
+  routine: { id: string; name: string },
+  history: TrainingSession[],
+  week: string,
+  assignments: ReadonlyMap<string, string>,
+): boolean {
+  return history.some(session => assignments.get(session.id) === week &&
+    (session.routineId ? session.routineId === routine.id : session.routineName === routine.name));
+}
+
+type ExerciseEquipment = { name_en?: string; equipment?: string | string[] };
+export function overloadIncrement(exercise?: ExerciseEquipment, fallbackName = ""): number {
+  const equipment = [exercise?.equipment].flat().filter(Boolean).join(" ");
+  return /\bbarbell\b/i.test(equipment || exercise?.name_en || fallbackName) ? 10 : 5;
 }
 
 export function progressionFor(
@@ -103,6 +154,7 @@ export function progressionFor(
   history: TrainingSession[],
   routines: PlannedRoutine[],
   now = new Date(),
+  exercise?: ExerciseEquipment,
 ) {
   const entries = history
     .flatMap((session) =>
@@ -191,7 +243,7 @@ export function progressionFor(
       message:
         "Keep your current weight until you consistently hit the upper rep target.",
     };
-  const increment = 5;
+  const increment = overloadIncrement(exercise, latest.exercise.name);
   return {
     ...base,
     status: "increase" as const,
