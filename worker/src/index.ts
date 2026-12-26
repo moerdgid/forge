@@ -1,8 +1,7 @@
 /// <reference types="@cloudflare/workers-types" />
-import { neon } from "@neondatabase/serverless";
+import { neon } from '@neondatabase/serverless';
 
 type Env = {
-  DB: D1Database;
   DATABASE_URL: string;
   ASSETS: Fetcher;
   FORGE_SETUP_KEY?: string;
@@ -79,11 +78,7 @@ async function getUser(request: Request, env: Env): Promise<Profile | null> {
   return profile ?? null;
 }
 
-async function issueSession(
-  env: Env,
-  { id, email, name }: Profile,
-  secure: boolean,
-) {
+async function issueSession(env: Env, { id, email, name }: Profile, secure: boolean) {
   const sql = neon(env.DATABASE_URL);
   const token = crypto.randomUUID();
   await sql`
@@ -92,11 +87,28 @@ async function issueSession(
   `;
   // Explicitly select public fields even when the caller supplies a full account.
   const response = json({ user: { id, email, name } });
-  response.headers.set(
-    "Set-Cookie",
-    sessionCookie(token, sessionSeconds, secure),
-  );
+  response.headers.set("Set-Cookie", sessionCookie(token, sessionSeconds, secure));
   return response;
+}
+
+function validChanges(changes: Record<string, unknown>): boolean {
+  if (!changes || typeof changes !== "object" || Array.isArray(changes)) return false;
+  const keys = Object.keys(changes);
+  if (!keys.length || keys.some(k => !["routines","history","active","dates","favorites"].includes(k))) return false;
+  for (const key of ["favorites", "dates"]) {
+    const items = changes[key];
+    if (items !== undefined && (!Array.isArray(items) || items.some(x => typeof x !== "string"))) return false;
+  }
+  const routines = changes.routines;
+  if (routines !== undefined && (!Array.isArray(routines) ||
+      routines.some(r => !r?.id || typeof r.name !== "string" || !Array.isArray(r.exercises) || !r.updatedAt) ||
+      new Set(routines.map(r => r.id)).size !== routines.length)) return false;
+  const active = changes.active as Record<string, unknown> | null;
+  if (active != null && (!active.id || !active.startedAt || active.finishedAt != null ||
+      !Array.isArray(active.exercises))) return false;
+  const history = changes.history;
+  return history === undefined || (Array.isArray(history) && history.every(w =>
+    w?.id && w.startedAt && w.finishedAt && Array.isArray(w.exercises) && w.exercises.length > 0));
 }
 
 export default {
@@ -208,64 +220,36 @@ export default {
       response.headers.set("Set-Cookie", sessionCookie("", 0, secure));
       return response;
     }
-    // Training data stays in D1 until the separate workout migration.
-    // Per-account snapshot of Forge's client-side training state.
-    if (
-      url.pathname === "/api/sync" &&
-      (request.method === "GET" || request.method === "PUT")
-    ) {
+    // Relational sync. The authenticated session is the only source of the user ID.
+    if (url.pathname === "/api/sync" && ["GET", "PUT"].includes(request.method)) {
       const user = await getUser(request, env);
       if (!user) return json({ error: "Unauthorized" }, 401);
+      const sql = neon(env.DATABASE_URL);
       if (request.method === "GET") {
-        const row = await env.DB.prepare(
-          "SELECT payload, updated_at FROM forge_sync WHERE user_id=?",
-        )
-          .bind(user.id)
-          .first<{ payload: string; updated_at: number }>();
-        return json({
-          snapshot: row ? JSON.parse(row.payload) : null,
-          updatedAt: row?.updated_at ?? null,
-        });
+        const [row] = await sql`SELECT forge.read_state(${user.id}::uuid) AS state`;
+        return json({ owner: user.id, state: row.state });
       }
-      if (Number(request.headers.get("Content-Length") || 0) > 2000000)
-        return json({ error: "Data too large" }, 413);
-      let body: unknown;
+      if (!request.headers.get("Content-Type")?.startsWith("application/json"))
+        return json({ error: "JSON required" }, 415);
+      const raw = await request.text();
+      if (new TextEncoder().encode(raw).length > 2000000)
+        return json({ error: "Changes too large" }, 413);
+      let body: Record<string, unknown>;
       try {
-        body = await request.json();
+        body = JSON.parse(raw);
       } catch {
         return json({ error: "Invalid JSON" }, 400);
       }
-      if (!body || typeof body !== "object" || Array.isArray(body))
-        return json({ error: "Invalid snapshot" }, 400);
-      const snapshot = body as Record<string, unknown>;
-      const allowed = [
-        "forge:favorites",
-        "forge:routines:v1",
-        "forge:active-workout:v1",
-        "forge:workout-history:v1",
-        "forge:historical-workout-dates:v1",
-      ];
-      if (
-        Object.keys(snapshot).some((k) => !allowed.includes(k)) ||
-        allowed.some(
-          (k) =>
-            snapshot[k] !== null &&
-            typeof snapshot[k] !== "string" &&
-            snapshot[k] !== undefined,
-        )
-      )
-        return json({ error: "Invalid snapshot" }, 400);
-      const payload = JSON.stringify(
-        Object.fromEntries(allowed.map((k) => [k, snapshot[k] ?? null])),
-      );
-      if (payload.length > 2000000)
-        return json({ error: "Data too large" }, 413);
-      await env.DB.prepare(
-        "INSERT INTO forge_sync(user_id,payload,updated_at) VALUES(?,?,unixepoch()) ON CONFLICT(user_id) DO UPDATE SET payload=excluded.payload,updated_at=excluded.updated_at",
-      )
-        .bind(user.id, payload)
-        .run();
-      return json({ ok: true });
+      if (body?.owner !== user.id || !Number.isSafeInteger(body.revision))
+        return json({ error: "Reload this account before saving" }, 409);
+      const changes = body.changes as Record<string, unknown>;
+      if (!validChanges(changes)) return json({ error: "Invalid training data" }, 400);
+      const [row] = await sql`
+        SELECT forge.apply_changes(${user.id}::uuid, ${body.revision}::bigint,
+          ${JSON.stringify(changes)}::jsonb) AS revision
+      `;
+      if (row.revision == null) return json({ error: "Newer changes exist" }, 409);
+      return json({ revision: Number(row.revision) });
     }
     if (url.pathname.startsWith("/api/"))
       return json({ error: "Not found" }, 404);

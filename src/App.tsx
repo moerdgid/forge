@@ -151,18 +151,8 @@ function App() {
     setSyncReady(false);
     setSyncStatus("Loading…");
     const remote = await readRemote();
-    const local = capture();
-    if (remote && hasSavedData(remote)) {
-      restore(remote);
-    } else if (hasSavedData(local)) {
-      // First-use migration: don't replace real local data with an empty cloud snapshot.
-      await writeRemote(local);
-    } else if (remote) {
-      restore(remote);
-    } else {
-      // No data anywhere: wait for the first real change before creating a cloud record.
-      for (const key of SYNC_KEYS) localStorage.removeItem(key);
-    }
+    // Never import an old browser cache into an empty account automatically.
+    restore(remote);
     try {
       const saved = JSON.parse(localStorage.getItem("forge:favorites") || "[]");
       setFavorites(Array.isArray(saved) ? saved : []);
@@ -198,11 +188,11 @@ function App() {
           setSyncStatus("Synced");
           setSyncError("");
         }
-      } catch {
+      } catch (error) {
         if (!stopped) {
           setSyncStatus("Not synced");
           setSyncError(
-            "Changes are only saved in this browser. Check your connection.",
+            error instanceof Error ? error.message : "Sync failed. Keep this tab open.",
           );
         }
       } finally {
@@ -280,9 +270,9 @@ function App() {
     // Save pending edits before revoking the session.
     try {
       if (hasSavedData(capture())) await writeRemote(capture());
-    } catch {
+    } catch (error) {
       setSyncError(
-        "Could not sync changes. Please retry signing out when online.",
+        error instanceof Error ? error.message : "Could not sync changes. Please retry signing out when online.",
       );
       return;
     }
